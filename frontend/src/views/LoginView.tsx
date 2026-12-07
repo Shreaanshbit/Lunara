@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { NavPath } from '../types';
-import { IMAGES } from '../data/mockData';
+import { AuthNavbar } from '../components/AuthNavbar';
 
 interface LoginViewProps {
   onNavigate: (path: NavPath) => void;
@@ -37,60 +37,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
 
   return (
     <div className="bg-surface font-body-md text-body-md text-on-surface antialiased min-h-screen flex flex-col justify-between">
-      {/* Top Header */}
-      <header className="fixed top-0 w-full z-50 bg-surface/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(45,41,38,0.04)] border-b border-surface-container-high/40">
-        <div className="h-16 max-w-7xl mx-auto px-margin md:px-margin-tablet lg:px-margin-desktop flex items-center justify-between">
-          <div className="flex items-center gap-space-md">
-            <button
-              onClick={() => onNavigate('dashboard')}
-              className="flex items-center gap-space-xs text-on-surface-variant hover:text-on-surface transition-colors cursor-pointer text-left"
-            >
-              <img
-                alt="Lunara Logo"
-                className="h-8 w-auto object-contain"
-                src={IMAGES.emblem}
-              />
-              <span className="font-headline-sm text-headline-sm text-on-surface tracking-tight ml-space-2xs">
-                Lunara
-              </span>
-            </button>
-            <span className="hidden sm:inline-block w-px h-4 bg-outline-variant/40 mx-space-2xs" />
-            <button
-              onClick={() => onNavigate('dashboard')}
-              className="hidden sm:inline-flex items-center gap-space-2xs text-on-surface-variant hover:text-on-surface font-label-md text-label-md transition-colors cursor-pointer"
-            >
-              <span className="material-symbols-outlined text-[16px]">west</span>
-              <span>Back to Sanctuary</span>
-            </button>
-          </div>
-
-          <nav className="flex items-center gap-space-md">
-            <button
-              onClick={() => onNavigate('landing')}
-              className="font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-colors hidden md:inline-block cursor-pointer"
-            >
-              Privacy &amp; Encryption
-            </button>
-            <button
-              onClick={() => onNavigate('landing')}
-              className="font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-colors hidden sm:inline-block cursor-pointer"
-            >
-              Support
-            </button>
-            <div className="flex items-center gap-space-xs px-space-xs py-space-2xs rounded-full bg-surface-container-low text-tertiary">
-              <span className="material-symbols-outlined text-[16px]">lock</span>
-              <span className="font-label-sm text-label-sm tracking-normal uppercase">End-to-End Encrypted</span>
-            </div>
-            <button
-              onClick={() => onNavigate('signup')}
-              className="w-8 h-8 rounded-full bg-primary flex items-center justify-center cursor-pointer shadow-xs"
-              title="Create Account"
-            >
-              <span className="material-symbols-outlined text-on-primary text-[18px]">person</span>
-            </button>
-          </nav>
-        </div>
-      </header>
+      <AuthNavbar onNavigate={onNavigate} activePage="login" />
 
       {/* Main Content */}
       <main className="w-full pt-16 flex-grow flex items-center justify-center px-margin md:px-margin-tablet lg:px-margin-desktop py-space-xl">
