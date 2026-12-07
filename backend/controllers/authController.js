@@ -9,16 +9,24 @@ exports.signup = async (req, res, next) => {
   try {
     const { name, email, password } = req.body
 
-    if (!name || !email || !password) {
+    if (
+      typeof name !== 'string' ||
+      typeof email !== 'string' ||
+      typeof password !== 'string' ||
+      !name.trim() ||
+      !email.trim() ||
+      !password
+    ) {
       return res.status(400).json({ message: 'All fields are required' })
     }
 
-    const existingUser = await User.findOne({ email })
+    const normalizedEmail = email.trim().toLowerCase()
+    const existingUser = await User.findOne({ email: normalizedEmail })
     if (existingUser) {
       return res.status(400).json({ message: 'User already exists' })
     }
 
-    const user = await User.create({ name, email, password })
+    const user = await User.create({ name: name.trim(), email: normalizedEmail, password })
 
     res.status(201).json({
       success: true,
@@ -38,11 +46,11 @@ exports.login = async (req, res, next) => {
   try {
     const { email, password } = req.body
 
-    if (!email || !password) {
+    if (typeof email !== 'string' || typeof password !== 'string' || !email.trim() || !password) {
       return res.status(400).json({ message: 'All fields are required' })
     }
 
-    const user = await User.findOne({ email })
+    const user = await User.findOne({ email: email.trim().toLowerCase() })
     if (!user || !(await user.comparePassword(password))) {
       return res.status(401).json({ message: 'Invalid credentials' })
     }

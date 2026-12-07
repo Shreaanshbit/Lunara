@@ -5,10 +5,11 @@ import { IMAGES, USER_PROFILE } from '../data/mockData';
 interface HeaderProps {
   currentPath: NavPath;
   onNavigate: (path: NavPath) => void;
+  onSignOut: () => void;
   onOpenDownload?: () => void;
 }
 
-export const Header: React.FC<HeaderProps> = ({ currentPath, onNavigate, onOpenDownload }) => {
+export const Header: React.FC<HeaderProps> = ({ currentPath, onNavigate, onSignOut, onOpenDownload }) => {
   const [showNotifications, setShowNotifications] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
 
@@ -188,7 +189,7 @@ export const Header: React.FC<HeaderProps> = ({ currentPath, onNavigate, onOpenD
                     <span>Landing &amp; Architecture</span>
                   </button>
                   <button 
-                    onClick={() => { setShowUserMenu(false); onNavigate('login'); }}
+                    onClick={() => { setShowUserMenu(false); onSignOut(); }}
                     className="flex items-center gap-2 px-3 py-2 text-left rounded-lg text-primary hover:bg-primary-fixed/20 font-label-sm text-label-sm font-semibold"
                   >
                     <span className="material-symbols-outlined text-[18px]">lock</span>

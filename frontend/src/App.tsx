@@ -22,6 +22,8 @@ import { LogMoodModal } from './components/modals/LogMoodModal';
 import { LogSymptomsModal } from './components/modals/LogSymptomsModal';
 import { PeriodStartedModal } from './components/modals/PeriodStartedModal';
 import { DownloadModal } from './components/modals/DownloadModal';
+import { clearAuthSession, saveAuthSession } from './services/authApi';
+import type { AuthResponse } from './services/authApi';
 
 export default function App() {
   const [currentPath, setCurrentPath] = useState<NavPath>('landing');
@@ -53,6 +55,21 @@ export default function App() {
     setSymptoms((prev) => [periodSymptom, ...prev]);
   };
 
+  const handleLoginSuccess = (auth: AuthResponse, rememberMe: boolean) => {
+    saveAuthSession(auth, rememberMe);
+    setCurrentPath('dashboard');
+  };
+
+  const handleSignUpSuccess = (auth: AuthResponse) => {
+    saveAuthSession(auth, true);
+    setCurrentPath('dashboard');
+  };
+
+  const handleSignOut = () => {
+    clearAuthSession();
+    setCurrentPath('login');
+  };
+
   // Full-bleed views (Landing, Sign-in, Sign-up)
   if (currentPath === 'landing') {
     return (
@@ -66,7 +83,7 @@ export default function App() {
     return (
       <LoginView
         onNavigate={setCurrentPath}
-        onLoginSuccess={() => setCurrentPath('dashboard')}
+        onLoginSuccess={handleLoginSuccess}
       />
     );
   }
@@ -75,7 +92,7 @@ export default function App() {
     return (
       <SignUpView
         onNavigate={setCurrentPath}
-        onSignUpSuccess={() => setCurrentPath('dashboard')}
+        onSignUpSuccess={handleSignUpSuccess}
       />
     );
   }
@@ -95,6 +112,7 @@ export default function App() {
         <Header 
           currentPath={currentPath} 
           onNavigate={setCurrentPath} 
+          onSignOut={handleSignOut}
           onOpenDownload={() => setIsDownloadOpen(true)}
         />
 

@@ -1,38 +1,37 @@
 import React, { useState } from 'react';
 import { NavPath } from '../types';
 import { AuthNavbar } from '../components/AuthNavbar';
+import { login, type AuthResponse } from '../services/authApi';
 
 interface LoginViewProps {
   onNavigate: (path: NavPath) => void;
-  onLoginSuccess: (email: string) => void;
+  onLoginSuccess: (auth: AuthResponse, rememberMe: boolean) => void;
 }
 
 export const LoginView: React.FC<LoginViewProps> = ({
   onNavigate,
   onLoginSuccess,
 }) => {
-  const [email, setEmail] = useState('elena.rostova@sanctuary.internal');
-  const [password, setPassword] = useState('••••••••••••');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
   const [authStatus, setAuthStatus] = useState<'idle' | 'verifying' | 'success'>('idle');
+  const [error, setError] = useState('');
 
-  const handleLogin = (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
     setAuthStatus('verifying');
 
-    setTimeout(() => {
+    try {
+      const auth = await login(email.trim(), password);
       setAuthStatus('success');
-      setTimeout(() => {
-        onLoginSuccess(email);
-        onNavigate('dashboard');
-      }, 700);
-    }, 900);
-  };
-
-  const handlePasskeyAuth = () => {
-    setEmail('elena.rostova@sanctuary.internal');
-    handleLogin();
+      onLoginSuccess(auth, rememberMe);
+    } catch (loginError) {
+      setAuthStatus('idle');
+      setError(loginError instanceof Error ? loginError.message : 'Login failed. Please try again.');
+    }
   };
 
   return (
@@ -73,7 +72,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
                   <div className="inline-flex items-center gap-space-2xs bg-surface-container px-space-xs py-space-2xs rounded-full">
                     <span className="w-1.5 h-1.5 rounded-full bg-tertiary" />
                     <span className="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">
-                      Vault Online
+                      Secure sign-in
                     </span>
                   </div>
                 </div>
@@ -157,16 +156,15 @@ export const LoginView: React.FC<LoginViewProps> = ({
                         checked={rememberMe}
                         onChange={(e) => setRememberMe(e.target.checked)}
                       />
-                      <span className="font-body-sm text-body-sm text-on-surface-variant">Remember for 30 days</span>
+                      <span className="font-body-sm text-body-sm text-on-surface-variant">Remember me</span>
                     </label>
-                    <button
-                      type="button"
-                      onClick={() => alert('Password reset link sent to your encrypted device email.')}
-                      className="font-label-md text-label-md text-primary hover:text-on-primary-fixed-variant transition-colors underline-offset-4 hover:underline cursor-pointer"
-                    >
-                      Forgot password?
-                    </button>
                   </div>
+
+                  {error && (
+                    <p className="rounded-lg bg-error-container px-space-sm py-space-xs text-error font-body-sm" role="alert">
+                      {error}
+                    </p>
+                  )}
 
                   {/* Primary Submit Action */}
                   <div className="pt-space-xs">
@@ -177,14 +175,14 @@ export const LoginView: React.FC<LoginViewProps> = ({
                           : 'bg-primary hover:bg-primary-container text-on-primary'
                       }`}
                       type="submit"
-                      disabled={authStatus !== 'idle'}
+                      disabled={authStatus === 'verifying' || authStatus === 'success'}
                     >
                       <span className={`material-symbols-outlined text-[18px] ${authStatus === 'verifying' ? 'animate-spin' : ''}`}>
                         {authStatus === 'verifying' ? 'sync' : authStatus === 'success' ? 'check' : 'lock'}
                       </span>
                       <span>
                         {authStatus === 'verifying'
-                          ? 'Verifying Vault Key...'
+                          ? 'Signing in...'
                           : authStatus === 'success'
                           ? 'Welcome Home'
                           : 'Sign In to Lunara'}
@@ -193,32 +191,13 @@ export const LoginView: React.FC<LoginViewProps> = ({
                   </div>
                 </form>
 
-                {/* Divider */}
-                <div className="relative my-space-lg flex items-center justify-center">
-                  <div className="w-full h-px bg-surface-container-highest" />
-                  <span className="absolute bg-surface-container-lowest px-space-sm font-label-sm text-label-sm text-on-surface-variant tracking-wider uppercase">
-                    or continue with secure biometric
-                  </span>
-                </div>
-
-                {/* Biometric / Passkey Pass */}
-                <button
-                  className="w-full py-3 px-space-lg rounded-xl bg-surface-container-low hover:bg-surface-container text-on-surface font-label-lg text-label-lg flex items-center justify-center gap-space-sm shadow-sm transition-all duration-150 group cursor-pointer"
-                  onClick={handlePasskeyAuth}
-                  type="button"
-                >
-                  <span className="material-symbols-outlined text-secondary text-[22px] group-hover:scale-110 transition-transform">
-                    fingerprint
-                  </span>
-                  <span>Sign in with Passkey / Face ID</span>
-                </button>
               </div>
 
               {/* Footer Micro-Trust Indicators */}
               <div className="mt-space-xl pt-space-md border-t-0 bg-surface-container-low/60 -mx-space-lg md:-mx-space-2xl -mb-space-lg md:-mb-space-2xl p-space-md flex flex-col sm:flex-row items-center justify-between gap-space-xs text-center sm:text-left">
                 <div className="flex items-center gap-space-xs text-on-surface-variant font-label-sm text-label-sm">
-                  <span className="material-symbols-outlined text-tertiary text-[18px]">encrypted</span>
-                  <span>Zero-knowledge client vault • HIPAA Aligned</span>
+                  <span className="material-symbols-outlined text-tertiary text-[18px]">calendar_month</span>
+                  <span>Cycle, mood, and symptom tracking in one place.</span>
                 </div>
                 <div className="font-body-sm text-body-sm text-on-surface-variant">
                   New here?{' '}
@@ -240,17 +219,17 @@ export const LoginView: React.FC<LoginViewProps> = ({
                 <div>
                   <div className="flex items-center justify-between mb-space-md">
                     <span className="font-label-sm text-label-sm tracking-widest uppercase text-secondary">
-                      Biological Rhythm
+                      Cycle awareness
                     </span>
                     <span className="font-label-sm text-label-sm px-space-xs py-space-2xs rounded-full bg-secondary-fixed text-on-secondary-fixed font-semibold">
-                      Luteal Phase • Day 22
+                      Your journal, your pace
                     </span>
                   </div>
                   <h2 className="font-headline-md text-headline-md text-on-surface mb-space-xs">
-                    Quiet restoration &amp; reflective presence.
+                    Keep your cycle notes together.
                   </h2>
                   <p className="font-body-md text-body-md text-on-surface-variant">
-                    “Progesterone invites our awareness inward. Your sanctuary is configured to filter out sensory overload and keep your reflections undisturbed.”
+                    Record cycle dates and personal notes, then review them whenever you need.
                   </p>
                 </div>
                 <div className="mt-space-lg pt-space-sm flex items-center gap-space-md">
@@ -266,7 +245,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
                     </div>
                   </div>
                   <span className="font-label-sm text-label-sm text-on-surface-variant font-medium">
-                    Restorative telemetry active
+                    Add notes whenever you are ready
                   </span>
                 </div>
               </div>
@@ -277,29 +256,29 @@ export const LoginView: React.FC<LoginViewProps> = ({
                   <div className="flex items-center gap-space-xs text-primary mb-space-xs">
                     <span className="material-symbols-outlined text-[20px]">shield_person</span>
                     <span className="font-label-md text-label-md uppercase tracking-wider font-semibold">
-                      Lunara Privacy Pledge
+                      Your journal
                     </span>
                   </div>
                   <p className="font-headline-sm text-headline-sm text-on-surface leading-snug mb-space-2xs">
-                    Your biological truth, kept strictly yours.
+                    A calmer space to notice patterns.
                   </p>
                   <p className="font-body-sm text-body-sm text-on-surface-variant">
-                    We operate with mathematical encryption keys that exist solely on your authenticated device. Not even Lunara engineers can view your cycle logs or somatic journal.
+                    Record cycle dates, moods, and symptoms. Review your entries over time from your account.
                   </p>
                 </div>
 
                 {/* Gentle Visual Metric Ring */}
                 <div className="mt-space-md flex items-center justify-between bg-surface-container-lowest/80 backdrop-blur rounded-lg p-space-sm">
                   <div className="flex items-center gap-space-xs">
-                    <span className="material-symbols-outlined text-secondary text-[22px]">check_circle</span>
+                    <span className="material-symbols-outlined text-secondary text-[22px]">account_circle</span>
                     <div>
-                      <div className="font-label-md text-label-md text-on-surface font-bold">Hardware Key Ready</div>
+                    <div className="font-label-md text-label-md text-on-surface font-bold">Account access</div>
                       <div className="font-body-sm text-body-sm text-on-surface-variant text-xs">
-                        WebAuthn / FIDO2 Certified
+                      Sign in with your email and password
                       </div>
                     </div>
                   </div>
-                  <span className="font-label-sm text-label-sm font-semibold text-tertiary font-mono">256-bit AES</span>
+                  <span className="font-label-sm text-label-sm font-semibold text-tertiary">Lunara</span>
                 </div>
               </div>
             </div>
@@ -313,7 +292,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
           <div className="flex items-center gap-space-xs text-on-surface-variant">
             <span className="material-symbols-outlined text-tertiary text-[18px]">verified_user</span>
             <span className="font-body-sm text-body-sm text-on-surface-variant">
-              HIPAA Aligned &amp; Zero Third-Party Health Data Sharing
+              Lunara cycle and wellbeing journal
             </span>
           </div>
           <nav className="flex items-center gap-space-lg">

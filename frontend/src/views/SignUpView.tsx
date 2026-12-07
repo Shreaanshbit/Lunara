@@ -2,10 +2,11 @@ import React, { useState } from 'react';
 import { NavPath } from '../types';
 import { IMAGES } from '../data/mockData';
 import { AuthNavbar } from '../components/AuthNavbar';
+import { signup, type AuthResponse } from '../services/authApi';
 
 interface SignUpViewProps {
   onNavigate: (path: NavPath) => void;
-  onSignUpSuccess: (name: string, email: string) => void;
+  onSignUpSuccess: (auth: AuthResponse) => void;
 }
 
 export const SignUpView: React.FC<SignUpViewProps> = ({
@@ -17,11 +18,10 @@ export const SignUpView: React.FC<SignUpViewProps> = ({
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [biometricKeyEnabled, setBiometricKeyEnabled] = useState(true);
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState('');
 
-  // Password strength calculation
   const calculateStrength = (pwd: string) => {
     let score = 0;
     if (pwd.length >= 8) score++;
@@ -32,20 +32,24 @@ export const SignUpView: React.FC<SignUpViewProps> = ({
   };
 
   const strengthScore = calculateStrength(password);
-  const strengthLabels = ['Password strength', 'Weak key', 'Developing rhythm', 'Resilient shield', 'Unbreakable sanctuary cipher'];
+  const strengthLabels = ['Password strength', 'Basic', 'Fair', 'Good', 'Strong'];
   const strengthColors = ['bg-error', 'bg-surface-tint', 'bg-tertiary-container', 'bg-tertiary'];
 
   const passwordsMatch = confirmPassword.length === 0 || password === confirmPassword;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!passwordsMatch || !termsAccepted) return;
 
+    setError('');
     setIsSubmitting(true);
-    setTimeout(() => {
-      onSignUpSuccess(preferredName || 'Elena', email || 'elena@example.com');
-      onNavigate('dashboard');
-    }, 1000);
+    try {
+      const auth = await signup(preferredName.trim(), email.trim(), password);
+      onSignUpSuccess(auth);
+    } catch (signupError) {
+      setError(signupError instanceof Error ? signupError.message : 'Sign up failed. Please try again.');
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -112,7 +116,7 @@ export const SignUpView: React.FC<SignUpViewProps> = ({
                       <span>Private by Design</span>
                     </div>
                     <p className="font-body-sm text-body-sm text-surface-container-highest">
-                      Your physiological data is cryptographically sealed to your device alone.
+                      Keep notes about your cycle, mood, and symptoms in one place.
                     </p>
                   </div>
                 </div>
@@ -121,15 +125,15 @@ export const SignUpView: React.FC<SignUpViewProps> = ({
                 <div className="flex flex-col gap-space-xs text-on-surface-variant pt-space-xs">
                   <div className="flex items-center gap-space-xs">
                     <span className="material-symbols-outlined text-[18px] text-tertiary">check_circle</span>
-                    <span className="font-body-sm text-body-sm">Zero data brokering or commercial telemetry</span>
+                    <span className="font-body-sm text-body-sm">Track cycle dates and symptoms</span>
                   </div>
                   <div className="flex items-center gap-space-xs">
                     <span className="material-symbols-outlined text-[18px] text-tertiary">check_circle</span>
-                    <span className="font-body-sm text-body-sm">AES-256 client-side encrypted hormonal log vault</span>
+                    <span className="font-body-sm text-body-sm">Add mood and wellbeing check-ins</span>
                   </div>
                   <div className="flex items-center gap-space-xs">
                     <span className="material-symbols-outlined text-[18px] text-tertiary">check_circle</span>
-                    <span className="font-body-sm text-body-sm">Export or purge your complete records at any moment</span>
+                    <span className="font-body-sm text-body-sm">Review your notes over time</span>
                   </div>
                 </div>
               </div>
@@ -140,10 +144,10 @@ export const SignUpView: React.FC<SignUpViewProps> = ({
                   <div className="flex items-center justify-between">
                     <div className="flex flex-col">
                       <span className="font-label-md text-label-md text-primary uppercase tracking-wider">
-                        Step 1 of 2
+                        Account setup
                       </span>
                       <h2 className="font-headline-md text-headline-md text-on-surface">
-                        Begin your cycle profile
+                        Create your Lunara account
                       </h2>
                     </div>
                     <div className="w-10 h-10 rounded-full bg-surface-container-low flex items-center justify-center text-primary">
@@ -165,7 +169,9 @@ export const SignUpView: React.FC<SignUpViewProps> = ({
                           sentiment_satisfied
                         </span>
                         <input
+                          autoComplete="name"
                           className="w-full pl-11 pr-space-md py-space-sm rounded-lg bg-surface-container-low text-on-surface placeholder:text-on-surface-variant/60 font-body-md text-body-md focus:bg-surface-container-lowest focus:outline-none focus:shadow-[0_0_0_2px_#8e4647] transition-all"
+                          maxLength={100}
                           placeholder="e.g. Elena"
                           required
                           type="text"
@@ -180,7 +186,7 @@ export const SignUpView: React.FC<SignUpViewProps> = ({
                       <label className="font-label-md text-label-md text-on-surface flex items-center justify-between">
                         <span>Email address</span>
                         <span className="font-body-sm text-body-sm text-on-surface-variant font-normal">
-                          For account recovery only
+                          Used to sign in
                         </span>
                       </label>
                       <div className="relative flex items-center">
@@ -188,6 +194,7 @@ export const SignUpView: React.FC<SignUpViewProps> = ({
                           alternate_email
                         </span>
                         <input
+                          autoComplete="email"
                           className="w-full pl-11 pr-space-md py-space-sm rounded-lg bg-surface-container-low text-on-surface placeholder:text-on-surface-variant/60 font-body-md text-body-md focus:bg-surface-container-lowest focus:outline-none focus:shadow-[0_0_0_2px_#8e4647] transition-all"
                           placeholder="elena@example.com"
                           required
@@ -215,8 +222,10 @@ export const SignUpView: React.FC<SignUpViewProps> = ({
                           lock
                         </span>
                         <input
+                          autoComplete="new-password"
                           className="w-full pl-11 pr-space-md py-space-sm rounded-lg bg-surface-container-low text-on-surface placeholder:text-on-surface-variant/60 font-body-md text-body-md focus:bg-surface-container-lowest focus:outline-none focus:shadow-[0_0_0_2px_#8e4647] transition-all"
-                          placeholder="At least 8 characters with numbers &amp; symbols"
+                          minLength={6}
+                          placeholder="At least 6 characters"
                           required
                           type={showPassword ? 'text' : 'password'}
                           value={password}
@@ -240,9 +249,6 @@ export const SignUpView: React.FC<SignUpViewProps> = ({
                         </div>
                         <div className="flex justify-between items-center text-[11px] text-on-surface-variant px-0.5">
                           <span>{password ? strengthLabels[strengthScore] : 'Password strength'}</span>
-                          <span className="text-tertiary font-medium flex items-center gap-0.5">
-                            <span className="material-symbols-outlined text-[13px]">shield</span> Local hashing
-                          </span>
                         </div>
                       </div>
                     </div>
@@ -255,6 +261,7 @@ export const SignUpView: React.FC<SignUpViewProps> = ({
                           lock_reset
                         </span>
                         <input
+                          autoComplete="new-password"
                           className="w-full pl-11 pr-space-md py-space-sm rounded-lg bg-surface-container-low text-on-surface placeholder:text-on-surface-variant/60 font-body-md text-body-md focus:bg-surface-container-lowest focus:outline-none focus:shadow-[0_0_0_2px_#8e4647] transition-all"
                           placeholder="Re-enter your password"
                           required
@@ -270,38 +277,6 @@ export const SignUpView: React.FC<SignUpViewProps> = ({
                       )}
                     </div>
 
-                    {/* Zero-Knowledge Key Toggle */}
-                    <div className="p-space-sm rounded-xl bg-surface-container-low flex items-start gap-space-sm">
-                      <div className="pt-0.5">
-                        <button
-                          type="button"
-                          onClick={() => setBiometricKeyEnabled(!biometricKeyEnabled)}
-                          className={`w-11 h-6 rounded-full relative transition-colors duration-200 focus:outline-none cursor-pointer ${
-                            biometricKeyEnabled ? 'bg-primary' : 'bg-surface-container-highest'
-                          }`}
-                        >
-                          <span
-                            className={`absolute top-1 w-4 h-4 rounded-full bg-on-primary transition-all duration-200 ${
-                              biometricKeyEnabled ? 'left-6' : 'left-1'
-                            }`}
-                          />
-                        </button>
-                      </div>
-                      <div className="flex flex-col">
-                        <div className="flex items-center gap-space-2xs">
-                          <span className="font-label-md text-label-md text-on-surface">
-                            Zero-Knowledge Biometric Key
-                          </span>
-                          <span className="font-label-sm text-label-sm px-1.5 py-0.2 rounded bg-tertiary-fixed text-on-tertiary-fixed-variant">
-                            Recommended
-                          </span>
-                        </div>
-                        <p className="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">
-                          Generates an on-device cryptographic key paired with TouchID or FaceID. Even Lunara engineers cannot decrypt your logs.
-                        </p>
-                      </div>
-                    </div>
-
                     {/* Terms Checkbox */}
                     <div className="flex items-start gap-space-xs pt-space-2xs">
                       <input
@@ -313,10 +288,15 @@ export const SignUpView: React.FC<SignUpViewProps> = ({
                         onChange={(e) => setTermsAccepted(e.target.checked)}
                       />
                       <label className="font-body-sm text-body-sm text-on-surface-variant select-none cursor-pointer" htmlFor="terms">
-                        I agree to the <span className="text-primary hover:underline font-medium">Terms of Sanctuary</span> and{' '}
-                        <span className="text-primary hover:underline font-medium">Health Privacy Pledge</span>. I understand my somatic, hormonal, and mental wellness data is strictly protected and never shared with third-party brokers.
+                        I agree to the Terms of Service and Privacy Notice.
                       </label>
                     </div>
+
+                    {error && (
+                      <p className="rounded-lg bg-error-container px-space-sm py-space-xs text-error font-body-sm" role="alert">
+                        {error}
+                      </p>
+                    )}
 
                     {/* Submit Button */}
                     <div className="flex flex-col gap-space-xs pt-space-xs">
@@ -325,7 +305,7 @@ export const SignUpView: React.FC<SignUpViewProps> = ({
                         disabled={!termsAccepted || !passwordsMatch || isSubmitting}
                         type="submit"
                       >
-                        <span>{isSubmitting ? 'Sealing Cryptographic Enclave...' : 'Create Your Sanctuary'}</span>
+                        <span>{isSubmitting ? 'Creating account...' : 'Create account'}</span>
                         <span className="material-symbols-outlined text-[18px] transition-transform group-hover:translate-x-1">
                           arrow_forward
                         </span>
@@ -349,17 +329,17 @@ export const SignUpView: React.FC<SignUpViewProps> = ({
                 <div className="mt-space-md py-space-sm px-space-md rounded-xl bg-surface-container-low flex flex-wrap items-center justify-center gap-y-2 gap-x-space-lg text-on-surface-variant font-label-sm text-label-sm">
                   <div className="flex items-center gap-space-2xs">
                     <span className="material-symbols-outlined text-[16px] text-tertiary">shield_lock</span>
-                    <span>Zero Data Brokering</span>
+                    <span>Cycle tracking</span>
                   </div>
                   <span className="text-outline-variant hidden sm:inline">•</span>
                   <div className="flex items-center gap-space-2xs">
                     <span className="material-symbols-outlined text-[16px] text-tertiary">key</span>
-                    <span>AES-256 Vault Encryption</span>
+                    <span>Mood journaling</span>
                   </div>
                   <span className="text-outline-variant hidden sm:inline">•</span>
                   <div className="flex items-center gap-space-2xs">
                     <span className="material-symbols-outlined text-[16px] text-tertiary">health_and_safety</span>
-                    <span>Clinical-Grade Discretion</span>
+                    <span>Personal insights</span>
                   </div>
                 </div>
               </div>
@@ -374,7 +354,7 @@ export const SignUpView: React.FC<SignUpViewProps> = ({
           <div className="flex items-center gap-space-xs text-on-surface-variant">
             <span className="material-symbols-outlined text-tertiary text-[18px]">verified_user</span>
             <span className="font-body-sm text-body-sm text-on-surface-variant">
-              HIPAA Aligned &amp; Zero Third-Party Health Data Sharing
+              Lunara cycle and wellbeing journal
             </span>
           </div>
           <nav className="flex items-center gap-space-lg">
