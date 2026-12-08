@@ -1,9 +1,12 @@
 const SymptomLog = require('../models/SymptomLog')
 const Cycle = require('../models/Cycle')
 const {
-  calculateAverageCycle,
+  calculateAverageCycleLength,
+  calculateCycleLengths,
   getCyclePhase,
+  getPhaseForDate,
   predictNextPeriod,
+  calculateOvulationDate,
   getPredictionConfidence
 } = require('./cyclePrediction')
 
@@ -14,12 +17,17 @@ exports.getCycleSymptomInsightsInternal = async userId => {
 
   if (!cycles.length) return null
 
-  const avgCycleLength = calculateAverageCycle(cycles)
+  const avgCycleLength = calculateAverageCycleLength(calculateCycleLengths(cycles), 28)
   const latest = cycles[0]
-  const currentPhase = getCyclePhase(latest.periodStart, avgCycleLength)
-  const predictedNextPeriod = predictNextPeriod(
+  const predictedNextPeriod =
+    latest.predictedNextPeriod || predictNextPeriod(latest.periodStart, avgCycleLength)
+  const ovulationDate =
+    latest.ovulationDate || calculateOvulationDate(predictedNextPeriod)
+  const currentPhase = getCyclePhase(
     latest.periodStart,
-    avgCycleLength
+    predictedNextPeriod,
+    ovulationDate,
+    new Date()
   )
   const confidence = getPredictionConfidence(cycles)
 
@@ -35,7 +43,7 @@ exports.getCycleSymptomInsightsInternal = async userId => {
   const phaseData = { moods: {}, symptoms: {} }
 
   logs.forEach(log => {
-    const phase = getCyclePhase(log.createdAt, avgCycleLength)
+    const phase = getPhaseForDate(cycles, log.createdAt, avgCycleLength)
     if (phase !== currentPhase) return
 
     if (log.mood) {

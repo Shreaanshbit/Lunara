@@ -3,9 +3,16 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState } from 'react';
-import { NavPath, MoodLog, SymptomLog } from './types';
-import { INITIAL_MOOD, INITIAL_SYMPTOMS } from './data/mockData';
+import React, { useCallback, useEffect, useState } from 'react';
+import {
+  CycleInsightSummary,
+  CycleInsightsAnalytics,
+  CycleRecord,
+  MoodLog,
+  NavPath,
+  SymptomLog,
+  UserProfile,
+} from './types';
 import { Navigation } from './components/Navigation';
 import { Header } from './components/Header';
 import { DashboardView } from './views/DashboardView';
@@ -22,13 +29,80 @@ import { LogMoodModal } from './components/modals/LogMoodModal';
 import { LogSymptomsModal } from './components/modals/LogSymptomsModal';
 import { PeriodStartedModal } from './components/modals/PeriodStartedModal';
 import { DownloadModal } from './components/modals/DownloadModal';
-import { clearAuthSession, saveAuthSession } from './services/authApi';
-import type { AuthResponse } from './services/authApi';
+import {
+  clearAuthSession,
+  fetchCurrentUser,
+  getAuthToken,
+  getStoredAuthUser,
+  purgeBiologicalData,
+  saveAuthSession,
+  updateCurrentUser,
+  type AuthResponse,
+  type AuthUser,
+} from './services/authApi';
+import {
+  createCycle,
+  createMoodLog,
+  createSymptomLog,
+  deleteCycle,
+  deleteSymptomLog,
+  fetchCurrentCycleInsight,
+  fetchCycleInsights,
+  fetchCycles,
+  fetchMoodLogs,
+  fetchSymptomLogs,
+  UnauthorizedError,
+} from './services/lunaraApi';
+
+const DEFAULT_MOOD: MoodLog = {
+  id: 'm-empty',
+  date: 'Today',
+  primaryMood: '“Okay” · Calm Serenity',
+  stress: 4,
+  anxiety: 3,
+  energy: 5,
+  creativeInception: 7,
+  somaticTension: 4,
+  notes: '',
+};
+
+const toUserProfile = (authUser?: AuthUser | null): UserProfile => {
+  const name = authUser?.name || 'Friend';
+  const preferredName =
+    (authUser?.preferredName && authUser.preferredName.trim()) ||
+    name.split(/\s+/)[0] ||
+    'Friend';
+
+  return {
+    id: authUser?.id || '',
+    name,
+    preferredName,
+    email: authUser?.email || '',
+    cycleLength: authUser?.cycleLength ?? 28,
+    typicalPeriodDays: authUser?.typicalPeriodDays ?? 5,
+    lutealSpan: authUser?.lutealSpan ?? 14,
+    notificationsEnabled: authUser?.notificationsEnabled ?? true,
+    biometricsActive: authUser?.biometricsActive ?? true,
+    sleepHours: authUser?.sleepHours ?? '7h 15m',
+  };
+};
+
+const PUBLIC_PATHS: NavPath[] = ['landing', 'login', 'signup'];
 
 export default function App() {
-  const [currentPath, setCurrentPath] = useState<NavPath>('landing');
-  const [currentMood, setCurrentMood] = useState<MoodLog>(INITIAL_MOOD);
-  const [symptoms, setSymptoms] = useState<SymptomLog[]>(INITIAL_SYMPTOMS);
+  const [currentPath, setCurrentPath] = useState<NavPath>(() =>
+    getAuthToken() ? 'dashboard' : 'landing'
+  );
+  const [userProfile, setUserProfile] = useState<UserProfile>(() =>
+    toUserProfile(getStoredAuthUser())
+  );
+  const [moodLogs, setMoodLogs] = useState<MoodLog[]>([]);
+  const [currentMood, setCurrentMood] = useState<MoodLog>(DEFAULT_MOOD);
+  const [symptoms, setSymptoms] = useState<SymptomLog[]>([]);
+  const [cycles, setCycles] = useState<CycleRecord[]>([]);
+  const [cycleInsight, setCycleInsight] = useState<CycleInsightSummary | null>(null);
+  const [insightsAnalytics, setInsightsAnalytics] = useState<CycleInsightsAnalytics | null>(null);
+  const [isSyncing, setIsSyncing] = useState(false);
 
   // Modals state
   const [isLogMoodOpen, setIsLogMoodOpen] = useState(false);
@@ -36,53 +110,235 @@ export default function App() {
   const [isPeriodStartedOpen, setIsPeriodStartedOpen] = useState(false);
   const [isDownloadOpen, setIsDownloadOpen] = useState(false);
 
-  // Handlers
-  const handleAddSymptom = (newSymptom: SymptomLog) => {
-    setSymptoms((prev) => [newSymptom, ...prev]);
+  const handleUnauthorized = useCallback(() => {
+    clearAuthSession();
+    setUserProfile(toUserProfile(null));
+    setMoodLogs([]);
+    setCurrentMood(DEFAULT_MOOD);
+    setSymptoms([]);
+    setCycles([]);
+    setCycleInsight(null);
+    setInsightsAnalytics(null);
+    setCurrentPath('login');
+  }, []);
+
+  const refreshInsights = useCallback(async () => {
+    try {
+      const [insightSummary, analytics] = await Promise.all([
+        fetchCurrentCycleInsight(),
+        fetchCycleInsights(),
+      ]);
+      setCycleInsight(insightSummary);
+      setInsightsAnalytics(analytics);
+    } catch (err) {
+      if (err instanceof UnauthorizedError) {
+        handleUnauthorized();
+      }
+    }
+  }, [handleUnauthorized]);
+
+  const loadSanctuaryData = useCallback(async () => {
+    if (!getAuthToken()) return;
+    setIsSyncing(true);
+    try {
+      const results = await Promise.allSettled([
+        fetchCurrentUser(),
+        fetchMoodLogs(),
+        fetchSymptomLogs(),
+        fetchCycles(),
+        fetchCurrentCycleInsight(),
+        fetchCycleInsights(),
+      ]);
+
+      for (const r of results) {
+        if (r.status === 'rejected' && r.reason instanceof UnauthorizedError) {
+          handleUnauthorized();
+          return;
+        }
+      }
+
+      const [userRes, moodRes, symRes, cycleRes, cycleInsightRes, analyticsRes] = results;
+
+      if (userRes.status === 'fulfilled') {
+        setUserProfile(toUserProfile(userRes.value));
+      }
+      if (moodRes.status === 'fulfilled') {
+        setMoodLogs(moodRes.value.logs);
+        setCurrentMood(moodRes.value.latestLog || DEFAULT_MOOD);
+      }
+      if (symRes.status === 'fulfilled') {
+        setSymptoms(symRes.value);
+      }
+      if (cycleRes.status === 'fulfilled') {
+        setCycles(cycleRes.value.cycles);
+      }
+      if (cycleInsightRes.status === 'fulfilled') {
+        setCycleInsight(cycleInsightRes.value);
+      }
+      if (analyticsRes.status === 'fulfilled') {
+        setInsightsAnalytics(analyticsRes.value);
+      }
+    } finally {
+      setIsSyncing(false);
+    }
+  }, [handleUnauthorized]);
+
+  useEffect(() => {
+    if (getAuthToken()) {
+      loadSanctuaryData();
+    }
+  }, [loadSanctuaryData]);
+
+  const navigate = useCallback(
+    (path: NavPath) => {
+      if (!PUBLIC_PATHS.includes(path) && !getAuthToken()) {
+        setCurrentPath('login');
+        return;
+      }
+      setCurrentPath(path);
+    },
+    []
+  );
+
+  // Handlers wired to backend
+  const handleSaveMood = async (payload: {
+    primaryMood: string;
+    stress: number;
+    anxiety: number;
+    energy: number;
+    creativeInception?: number;
+    somaticTension?: number;
+    notes?: string;
+  }) => {
+    try {
+      const saved = await createMoodLog(payload);
+      setCurrentMood(saved);
+      setMoodLogs((prev) => [saved, ...prev]);
+      await refreshInsights();
+    } catch (err) {
+      if (err instanceof UnauthorizedError) handleUnauthorized();
+      throw err;
+    }
   };
 
-  const handlePeriodStarted = (startDate: string, intensity: string) => {
-    // Add period started indicator
-    const periodSymptom: SymptomLog = {
-      id: `s-period-${Date.now()}`,
-      name: `Menstrual Flow (${intensity})`,
-      category: 'physical',
-      severity: 6,
-      severityLabel: `Day 1 · ${intensity}`,
-      timeLogged: 'Today, Just now',
-      color: '#8e4647',
-    };
-    setSymptoms((prev) => [periodSymptom, ...prev]);
+  const handleAddSymptom = async (payload: {
+    name: string;
+    category: SymptomLog['category'];
+    severity: number;
+  }) => {
+    try {
+      const saved = await createSymptomLog(payload);
+      setSymptoms((prev) => [saved, ...prev]);
+      await refreshInsights();
+    } catch (err) {
+      if (err instanceof UnauthorizedError) handleUnauthorized();
+      throw err;
+    }
+  };
+
+  const handleDeleteSymptom = async (id: string) => {
+    try {
+      await deleteSymptomLog(id);
+      setSymptoms((prev) => prev.filter((s) => s.id !== id));
+      await refreshInsights();
+    } catch (err) {
+      if (err instanceof UnauthorizedError) handleUnauthorized();
+      throw err;
+    }
+  };
+
+  const handlePeriodStarted = async (payload: {
+    periodStart: string;
+    periodEnd?: string;
+    flowIntensity: CycleRecord['flowIntensity'];
+  }) => {
+    try {
+      const created = await createCycle(payload);
+      setCycles((prev) => [created, ...prev]);
+      const [cycleRes] = await Promise.all([fetchCycles(), refreshInsights()]);
+      setCycles(cycleRes.cycles);
+    } catch (err) {
+      if (err instanceof UnauthorizedError) handleUnauthorized();
+      throw err;
+    }
+  };
+
+  const handleDeleteCycle = async (id: string) => {
+    try {
+      await deleteCycle(id);
+      setCycles((prev) => prev.filter((c) => c.id !== id));
+      await refreshInsights();
+    } catch (err) {
+      if (err instanceof UnauthorizedError) handleUnauthorized();
+      throw err;
+    }
+  };
+
+  const handleSaveProfile = async (updates: Partial<UserProfile>) => {
+    try {
+      const updated = await updateCurrentUser(updates);
+      setUserProfile(toUserProfile(updated));
+      await refreshInsights();
+    } catch (err) {
+      if (err instanceof UnauthorizedError) handleUnauthorized();
+      throw err;
+    }
+  };
+
+  const handlePurgeData = async () => {
+    try {
+      await purgeBiologicalData();
+      setMoodLogs([]);
+      setCurrentMood(DEFAULT_MOOD);
+      setSymptoms([]);
+      setCycles([]);
+      await refreshInsights();
+    } catch (err) {
+      if (err instanceof UnauthorizedError) handleUnauthorized();
+      throw err;
+    }
+  };
+
+  const handleSymptomsExtracted = (newLogs: SymptomLog[]) => {
+    setSymptoms((prev) => [...newLogs, ...prev]);
+    refreshInsights();
   };
 
   const handleLoginSuccess = (auth: AuthResponse, rememberMe: boolean) => {
     saveAuthSession(auth, rememberMe);
+    setUserProfile(toUserProfile(auth.user));
     setCurrentPath('dashboard');
+    loadSanctuaryData();
   };
 
   const handleSignUpSuccess = (auth: AuthResponse) => {
     saveAuthSession(auth, true);
+    setUserProfile(toUserProfile(auth.user));
     setCurrentPath('dashboard');
+    loadSanctuaryData();
   };
 
   const handleSignOut = () => {
     clearAuthSession();
+    setUserProfile(toUserProfile(null));
+    setMoodLogs([]);
+    setCurrentMood(DEFAULT_MOOD);
+    setSymptoms([]);
+    setCycles([]);
+    setCycleInsight(null);
+    setInsightsAnalytics(null);
     setCurrentPath('login');
   };
 
   // Full-bleed views (Landing, Sign-in, Sign-up)
   if (currentPath === 'landing') {
-    return (
-      <>
-        <LandingPage onNavigate={setCurrentPath} />
-      </>
-    );
+    return <LandingPage onNavigate={navigate} />;
   }
 
   if (currentPath === 'login') {
     return (
       <LoginView
-        onNavigate={setCurrentPath}
+        onNavigate={navigate}
         onLoginSuccess={handleLoginSuccess}
       />
     );
@@ -91,7 +347,7 @@ export default function App() {
   if (currentPath === 'signup') {
     return (
       <SignUpView
-        onNavigate={setCurrentPath}
+        onNavigate={navigate}
         onSignUpSuccess={handleSignUpSuccess}
       />
     );
@@ -100,74 +356,105 @@ export default function App() {
   // Dashboard & Sanctuary Workspace Shell
   return (
     <div className="bg-background font-body-md text-on-surface antialiased selection:bg-primary-fixed selection:text-on-primary-fixed min-h-screen">
-      {/* Side and Bottom Navigation */}
-      <Navigation 
-        currentPath={currentPath} 
-        onNavigate={setCurrentPath} 
+      <Navigation
+        currentPath={currentPath}
+        onNavigate={navigate}
         onOpenDownload={() => setIsDownloadOpen(true)}
+        cycleInsight={cycleInsight}
       />
 
-      {/* Main Content Area */}
       <div className="md:pl-72">
-        <Header 
-          currentPath={currentPath} 
-          onNavigate={setCurrentPath} 
+        <Header
+          currentPath={currentPath}
+          onNavigate={navigate}
           onSignOut={handleSignOut}
           onOpenDownload={() => setIsDownloadOpen(true)}
+          userProfile={userProfile}
+          cycleInsight={cycleInsight}
+          insightsAnalytics={insightsAnalytics}
         />
 
         <main className="relative pt-16 bg-background min-h-screen pb-20 md:pb-0">
+          {isSyncing && (
+            <div className="fixed bottom-4 right-4 z-40 px-3 py-1.5 rounded-full bg-surface-container-lowest shadow-md border border-surface-container-high flex items-center gap-2 text-xs text-on-surface-variant">
+              <span className="material-symbols-outlined text-[15px] animate-spin text-primary">sync</span>
+              <span>Syncing sanctuary...</span>
+            </div>
+          )}
+
           {currentPath === 'dashboard' && (
             <DashboardView
-              onNavigate={setCurrentPath}
+              onNavigate={navigate}
               onOpenLogMood={() => setIsLogMoodOpen(true)}
               onOpenLogSymptoms={() => setIsLogSymptomsOpen(true)}
               currentMood={currentMood}
               symptoms={symptoms}
+              userProfile={userProfile}
+              cycleInsight={cycleInsight}
+              insightsAnalytics={insightsAnalytics}
             />
           )}
 
           {currentPath === 'my-cycle' && (
             <MyCycleView
-              onNavigate={setCurrentPath}
+              onNavigate={navigate}
               onOpenLogSymptoms={() => setIsLogSymptomsOpen(true)}
               onOpenPeriodStarted={() => setIsPeriodStartedOpen(true)}
+              cycles={cycles}
+              cycleInsight={cycleInsight}
+              userProfile={userProfile}
+              onDeleteCycle={handleDeleteCycle}
             />
           )}
 
           {currentPath === 'lunara-ai' && (
             <LunaraAIView
-              onNavigate={setCurrentPath}
+              onNavigate={navigate}
               onOpenLogSymptoms={() => setIsLogSymptomsOpen(true)}
               currentMood={currentMood}
               symptoms={symptoms}
+              userProfile={userProfile}
+              cycleInsight={cycleInsight}
+              insightsAnalytics={insightsAnalytics}
+              onSymptomsExtracted={handleSymptomsExtracted}
             />
           )}
 
           {currentPath === 'insights' && (
-            <InsightsView onNavigate={setCurrentPath} />
+            <InsightsView
+              onNavigate={navigate}
+              insightsAnalytics={insightsAnalytics}
+              cycleInsight={cycleInsight}
+              cycles={cycles}
+            />
           )}
 
           {currentPath === 'mood' && (
             <MoodView
-              onNavigate={setCurrentPath}
+              onNavigate={navigate}
               currentMood={currentMood}
-              onUpdateMood={setCurrentMood}
+              moodLogs={moodLogs}
+              cycleInsight={cycleInsight}
+              onSaveMood={handleSaveMood}
             />
           )}
 
           {currentPath === 'symptoms' && (
             <SymptomsView
-              onNavigate={setCurrentPath}
+              onNavigate={navigate}
               onOpenLogSymptoms={() => setIsLogSymptomsOpen(true)}
               symptoms={symptoms}
+              onDeleteSymptom={handleDeleteSymptom}
             />
           )}
 
           {currentPath === 'profile-settings' && (
-            <ProfileSettingsView 
-              onNavigate={setCurrentPath} 
+            <ProfileSettingsView
+              onNavigate={navigate}
               onOpenDownload={() => setIsDownloadOpen(true)}
+              userProfile={userProfile}
+              onSaveProfile={handleSaveProfile}
+              onPurgeData={handlePurgeData}
             />
           )}
         </main>
@@ -178,7 +465,7 @@ export default function App() {
         isOpen={isLogMoodOpen}
         onClose={() => setIsLogMoodOpen(false)}
         currentMood={currentMood}
-        onSave={setCurrentMood}
+        onSave={handleSaveMood}
       />
 
       <LogSymptomsModal

@@ -18,6 +18,40 @@ const userSchema = new mongoose.Schema(
       type: String,
       required: true,
       minlength: 6
+    },
+    preferredName: {
+      type: String,
+      trim: true
+    },
+    cycleLength: {
+      type: Number,
+      min: 21,
+      max: 45,
+      default: 28
+    },
+    typicalPeriodDays: {
+      type: Number,
+      min: 1,
+      max: 12,
+      default: 5
+    },
+    lutealSpan: {
+      type: Number,
+      min: 10,
+      max: 16,
+      default: 14
+    },
+    notificationsEnabled: {
+      type: Boolean,
+      default: true
+    },
+    biometricsActive: {
+      type: Boolean,
+      default: true
+    },
+    sleepHours: {
+      type: String,
+      default: '7h 15m'
     }
   },
   { timestamps: true }

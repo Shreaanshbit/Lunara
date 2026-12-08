@@ -1,24 +1,45 @@
-import React, { useState } from 'react';
-import { NavPath, MoodLog } from '../types';
-import { USER_PROFILE } from '../data/mockData';
+import React, { useState, useEffect } from 'react';
+import { CycleInsightSummary, MoodLog, NavPath } from '../types';
 
 interface MoodViewProps {
   onNavigate: (path: NavPath) => void;
   currentMood: MoodLog;
-  onUpdateMood: (mood: MoodLog) => void;
+  moodLogs: MoodLog[];
+  cycleInsight: CycleInsightSummary | null;
+  onSaveMood: (payload: {
+    primaryMood: string;
+    stress: number;
+    anxiety: number;
+    energy: number;
+    creativeInception?: number;
+    somaticTension?: number;
+    notes?: string;
+  }) => Promise<void> | void;
 }
 
 export const MoodView: React.FC<MoodViewProps> = ({
   onNavigate,
   currentMood,
-  onUpdateMood,
+  moodLogs,
+  cycleInsight,
+  onSaveMood,
 }) => {
-  const [neuroEnergy, setNeuroEnergy] = useState(currentMood.energy * 10 || 72);
-  const [somaticTension, setSomaticTension] = useState(currentMood.stress * 10 || 24);
-  const [creativeInception, setCreativeInception] = useState(currentMood.creativeInception ? currentMood.creativeInception * 10 : 88);
+  const [neuroEnergy, setNeuroEnergy] = useState((currentMood.energy ?? 5) * 10);
+  const [somaticTension, setSomaticTension] = useState((currentMood.somaticTension ?? currentMood.stress ?? 4) * 10);
+  const [creativeInception, setCreativeInception] = useState((currentMood.creativeInception ?? 7) * 10);
   const [selectedFeeling, setSelectedFeeling] = useState(currentMood.primaryMood);
   const [reflection, setReflection] = useState(currentMood.notes || '');
+  const [isSaving, setIsSaving] = useState(false);
   const [savedSuccess, setSavedSuccess] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    setNeuroEnergy((currentMood.energy ?? 5) * 10);
+    setSomaticTension((currentMood.somaticTension ?? currentMood.stress ?? 4) * 10);
+    setCreativeInception((currentMood.creativeInception ?? 7) * 10);
+    setSelectedFeeling(currentMood.primaryMood);
+    setReflection(currentMood.notes || '');
+  }, [currentMood]);
 
   const feelings = [
     { label: '“Okay” · Calm Serenity', icon: 'sentiment_neutral', desc: 'Neutral, peaceful, undisturbed.' },
@@ -29,17 +50,27 @@ export const MoodView: React.FC<MoodViewProps> = ({
     { label: '“Restless” · Agitated Waves', icon: 'cyclone', desc: 'Sensory overload, needs quiet pacing.' }
   ];
 
-  const handleSave = () => {
-    onUpdateMood({
-      ...currentMood,
-      primaryMood: selectedFeeling,
-      energy: Math.round(neuroEnergy / 10),
-      stress: Math.round(somaticTension / 10),
-      creativeInception: Math.round(creativeInception / 10),
-      notes: reflection,
-    });
-    setSavedSuccess(true);
-    setTimeout(() => setSavedSuccess(false), 2500);
+  const handleSave = async () => {
+    setError('');
+    setIsSaving(true);
+    try {
+      const tensionScore = Math.round(somaticTension / 10);
+      await onSaveMood({
+        primaryMood: selectedFeeling,
+        energy: Math.round(neuroEnergy / 10),
+        stress: tensionScore,
+        anxiety: currentMood.anxiety ?? tensionScore,
+        somaticTension: tensionScore,
+        creativeInception: Math.round(creativeInception / 10),
+        notes: reflection,
+      });
+      setSavedSuccess(true);
+      setTimeout(() => setSavedSuccess(false), 2500);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to save mood check-in.');
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   return (
@@ -78,8 +109,10 @@ export const MoodView: React.FC<MoodViewProps> = ({
             <div className="bg-surface-container-lowest p-space-lg md:p-space-xl rounded-xl shadow-sm flex flex-col gap-space-lg">
               <div className="flex items-center justify-between">
                 <h3 className="font-headline-md text-headline-md text-on-surface">Today's Somatic Tuning</h3>
-                <span className="font-label-sm text-label-sm text-secondary bg-secondary-container/40 px-space-xs py-space-2xs rounded-full font-semibold">
-                  Day {USER_PROFILE.currentDay} Luteal
+                <span className="font-label-sm text-label-sm text-secondary bg-secondary-container/40 px-space-xs py-space-2xs rounded-full font-semibold capitalize">
+                  {cycleInsight?.hasCycles
+                    ? `Day ${cycleInsight.currentDay} ${cycleInsight.currentPhase || ''}`
+                    : 'Daily Check-in'}
                 </span>
               </div>
 
@@ -167,14 +200,24 @@ export const MoodView: React.FC<MoodViewProps> = ({
                 />
               </div>
 
+              {error && (
+                <div className="rounded-xl bg-error-container/70 text-on-error-container px-3 py-2 text-xs font-medium">
+                  {error}
+                </div>
+              )}
+
               <button
                 onClick={handleSave}
-                className="w-full py-3 rounded-full bg-primary text-on-primary font-label-lg text-label-lg font-semibold hover:bg-primary-container shadow-sm transition-all active:scale-[0.99] flex items-center justify-center gap-2 cursor-pointer"
+                disabled={isSaving}
+                type="button"
+                className="w-full py-3 rounded-full bg-primary text-on-primary font-label-lg text-label-lg font-semibold hover:bg-primary-container shadow-sm transition-all active:scale-[0.99] flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
               >
                 <span className="material-symbols-outlined text-[18px]">
                   {savedSuccess ? 'check' : 'save'}
                 </span>
-                <span>{savedSuccess ? 'Check-in Recorded' : 'Save Today’s Somatic Log'}</span>
+                <span>
+                  {isSaving ? 'Saving...' : savedSuccess ? 'Check-in Recorded' : 'Save Today’s Somatic Log'}
+                </span>
               </button>
             </div>
           </div>
@@ -209,6 +252,31 @@ export const MoodView: React.FC<MoodViewProps> = ({
                 })}
               </div>
             </div>
+
+            {/* Recent Mood History */}
+            {moodLogs.length > 0 && (
+              <div className="bg-surface-container-lowest p-space-md rounded-xl shadow-sm flex flex-col gap-space-xs">
+                <span className="font-label-sm text-label-sm font-bold uppercase tracking-wider text-on-surface-variant">
+                  Recent Check-ins
+                </span>
+                <div className="flex flex-col gap-2">
+                  {moodLogs.slice(0, 4).map((log) => (
+                    <div
+                      key={log.id}
+                      className="flex items-center justify-between p-2.5 rounded-lg bg-surface-container-low text-xs"
+                    >
+                      <div className="flex flex-col">
+                        <span className="font-semibold text-on-surface">{log.primaryMood}</span>
+                        <span className="text-on-surface-variant">{log.date}</span>
+                      </div>
+                      <span className="text-secondary font-medium">
+                        Energy {log.energy}/10 · Stress {log.stress}/10
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {/* Phase Weather Correlation */}
             <div className="bg-surface-container-low p-space-md rounded-xl flex flex-col gap-space-xs">

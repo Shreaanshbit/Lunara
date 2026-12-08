@@ -1,25 +1,55 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import type { CycleRecord } from '../../types';
 
 interface PeriodStartedModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onPeriodStarted: (startDate: string, intensity: string) => void;
+  onPeriodStarted: (payload: {
+    periodStart: string;
+    periodEnd?: string;
+    flowIntensity: CycleRecord['flowIntensity'];
+  }) => Promise<void> | void;
 }
+
+const getTodayIso = () => new Date().toISOString().slice(0, 10);
 
 export const PeriodStartedModal: React.FC<PeriodStartedModalProps> = ({
   isOpen,
   onClose,
   onPeriodStarted,
 }) => {
-  const [date, setDate] = useState('2024-10-14');
+  const [date, setDate] = useState(getTodayIso());
+  const [endDate, setEndDate] = useState('');
   const [flow, setFlow] = useState<'Spotting' | 'Light' | 'Medium' | 'Heavy'>('Medium');
+  const [isSaving, setIsSaving] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (isOpen) {
+      setDate(getTodayIso());
+      setEndDate('');
+      setError('');
+    }
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    onPeriodStarted(date, flow);
-    onClose();
+    setError('');
+    setIsSaving(true);
+    try {
+      await onPeriodStarted({
+        periodStart: date,
+        periodEnd: endDate || undefined,
+        flowIntensity: flow,
+      });
+      onClose();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to save cycle record.');
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   return (
@@ -35,6 +65,7 @@ export const PeriodStartedModal: React.FC<PeriodStartedModalProps> = ({
           </div>
           <button 
             onClick={onClose} 
+            type="button"
             className="p-1 rounded-full text-on-surface-variant hover:text-on-surface hover:bg-surface-container"
           >
             <span className="material-symbols-outlined text-[20px]">close</span>
@@ -42,19 +73,40 @@ export const PeriodStartedModal: React.FC<PeriodStartedModalProps> = ({
         </div>
 
         <p className="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">
-          Logging the first day resets your cycle timeline to Day 1 (Menstrual Phase) and recalibrates Bayesian predictions.
+          Logging the first day sets your cycle timeline to Day 1 (Menstrual Phase) and updates your cycle predictions.
         </p>
 
+        {error && (
+          <div className="rounded-xl bg-error-container/70 text-on-error-container px-3 py-2 text-xs font-medium">
+            {error}
+          </div>
+        )}
+
         <form onSubmit={handleSubmit} className="flex flex-col gap-space-md">
-          <div className="flex flex-col gap-1">
-            <label className="font-label-md text-label-md text-on-surface">Start Date</label>
-            <input
-              type="date"
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-              required
-              className="w-full px-3 py-2 rounded-xl bg-surface-container-low text-on-surface font-body-sm text-body-sm outline-none focus:ring-1 focus:ring-primary"
-            />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-space-sm">
+            <div className="flex flex-col gap-1">
+              <label className="font-label-md text-label-md text-on-surface">Start Date</label>
+              <input
+                type="date"
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+                required
+                className="w-full px-3 py-2 rounded-xl bg-surface-container-low text-on-surface font-body-sm text-body-sm outline-none focus:ring-1 focus:ring-primary"
+              />
+            </div>
+
+            <div className="flex flex-col gap-1">
+              <label className="font-label-md text-label-md text-on-surface">
+                End Date <span className="text-on-surface-variant font-normal">(optional)</span>
+              </label>
+              <input
+                type="date"
+                value={endDate}
+                min={date}
+                onChange={(e) => setEndDate(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl bg-surface-container-low text-on-surface font-body-sm text-body-sm outline-none focus:ring-1 focus:ring-primary"
+              />
+            </div>
           </div>
 
           <div className="flex flex-col gap-1">
@@ -81,15 +133,17 @@ export const PeriodStartedModal: React.FC<PeriodStartedModalProps> = ({
             <button
               type="button"
               onClick={onClose}
+              disabled={isSaving}
               className="px-space-md py-2 rounded-full font-label-md text-label-md text-on-surface-variant hover:bg-surface-container"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="px-space-lg py-2 rounded-full font-label-md text-label-md bg-primary text-on-primary hover:bg-primary-container shadow-sm active:scale-98 transition-all"
+              disabled={isSaving}
+              className="px-space-lg py-2 rounded-full font-label-md text-label-md bg-primary text-on-primary hover:bg-primary-container shadow-sm active:scale-98 transition-all disabled:opacity-60"
             >
-              Confirm &amp; Reset Cycle
+              {isSaving ? 'Saving...' : 'Log Period Start'}
             </button>
           </div>
         </form>

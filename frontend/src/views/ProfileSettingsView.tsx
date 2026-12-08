@@ -1,25 +1,79 @@
-import React, { useState } from 'react';
-import { NavPath } from '../types';
-import { USER_PROFILE } from '../data/mockData';
+import React, { useState, useEffect } from 'react';
+import { NavPath, UserProfile } from '../types';
 
 interface ProfileSettingsViewProps {
   onNavigate: (path: NavPath) => void;
   onOpenDownload?: () => void;
+  userProfile: UserProfile;
+  onSaveProfile: (updates: Partial<UserProfile>) => Promise<void> | void;
+  onPurgeData: () => Promise<void> | void;
 }
 
-export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({ onNavigate, onOpenDownload }) => {
-  const [preferredName, setPreferredName] = useState(USER_PROFILE.preferredName);
-  const [email, setEmail] = useState(USER_PROFILE.email);
-  const [cycleLength, setCycleLength] = useState(USER_PROFILE.cycleLength);
-  const [notificationsEnabled, setNotificationsEnabled] = useState(true);
-  const [biometricsActive, setBiometricsActive] = useState(true);
+export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
+  onNavigate,
+  onOpenDownload,
+  userProfile,
+  onSaveProfile,
+  onPurgeData,
+}) => {
+  const [preferredName, setPreferredName] = useState(userProfile.preferredName);
+  const [email, setEmail] = useState(userProfile.email);
+  const [cycleLength, setCycleLength] = useState(userProfile.cycleLength);
+  const [typicalPeriodDays, setTypicalPeriodDays] = useState(userProfile.typicalPeriodDays);
+  const [lutealSpan, setLutealSpan] = useState(userProfile.lutealSpan);
+  const [notificationsEnabled, setNotificationsEnabled] = useState(userProfile.notificationsEnabled);
+  const [biometricsActive, setBiometricsActive] = useState(userProfile.biometricsActive);
+  const [isSaving, setIsSaving] = useState(false);
+  const [isPurging, setIsPurging] = useState(false);
   const [savedSuccess, setSavedSuccess] = useState(false);
+  const [error, setError] = useState('');
   const [showPurgeModal, setShowPurgeModal] = useState(false);
 
-  const handleSave = (e: React.FormEvent) => {
+  useEffect(() => {
+    setPreferredName(userProfile.preferredName);
+    setEmail(userProfile.email);
+    setCycleLength(userProfile.cycleLength);
+    setTypicalPeriodDays(userProfile.typicalPeriodDays);
+    setLutealSpan(userProfile.lutealSpan);
+    setNotificationsEnabled(userProfile.notificationsEnabled);
+    setBiometricsActive(userProfile.biometricsActive);
+  }, [userProfile]);
+
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSavedSuccess(true);
-    setTimeout(() => setSavedSuccess(false), 2500);
+    setError('');
+    setIsSaving(true);
+    try {
+      await onSaveProfile({
+        preferredName: preferredName.trim(),
+        email: email.trim(),
+        cycleLength,
+        typicalPeriodDays,
+        lutealSpan,
+        notificationsEnabled,
+        biometricsActive,
+      });
+      setSavedSuccess(true);
+      setTimeout(() => setSavedSuccess(false), 2500);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to save settings.');
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleConfirmPurge = async () => {
+    setError('');
+    setIsPurging(true);
+    try {
+      await onPurgeData();
+      setShowPurgeModal(false);
+      onNavigate('dashboard');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to purge biological records.');
+    } finally {
+      setIsPurging(false);
+    }
   };
 
   return (
@@ -40,6 +94,11 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({ onNavi
         </section>
 
         <form onSubmit={handleSave} className="flex flex-col gap-space-xl">
+          {error && (
+            <div className="rounded-xl bg-error-container/70 text-on-error-container px-4 py-3 text-sm font-medium">
+              {error}
+            </div>
+          )}
           {/* Identity & Account Card */}
           <div className="bg-surface-container-lowest p-space-lg md:p-space-xl rounded-xl shadow-sm flex flex-col gap-space-md">
             <h3 className="font-headline-sm text-headline-sm text-on-surface">Account Identity</h3>
@@ -88,9 +147,11 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({ onNavi
                 <div className="flex items-center gap-2">
                   <input
                     type="number"
-                    defaultValue="5"
-                    readOnly
-                    className="w-24 px-3 py-2 rounded-lg bg-surface-container-low text-on-surface font-body-md text-body-md font-semibold text-center"
+                    min="1"
+                    max="12"
+                    value={typicalPeriodDays}
+                    onChange={(e) => setTypicalPeriodDays(Number(e.target.value))}
+                    className="w-24 px-3 py-2 rounded-lg bg-surface-container-low text-on-surface font-body-md text-body-md font-semibold text-center outline-none focus:ring-1 focus:ring-primary"
                   />
                   <span className="font-body-sm text-body-sm text-on-surface-variant">days</span>
                 </div>
@@ -100,9 +161,11 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({ onNavi
                 <div className="flex items-center gap-2">
                   <input
                     type="number"
-                    defaultValue="13"
-                    readOnly
-                    className="w-24 px-3 py-2 rounded-lg bg-surface-container-low text-on-surface font-body-md text-body-md font-semibold text-center"
+                    min="10"
+                    max="16"
+                    value={lutealSpan}
+                    onChange={(e) => setLutealSpan(Number(e.target.value))}
+                    className="w-24 px-3 py-2 rounded-lg bg-surface-container-low text-on-surface font-body-md text-body-md font-semibold text-center outline-none focus:ring-1 focus:ring-primary"
                   />
                   <span className="font-body-sm text-body-sm text-on-surface-variant">days</span>
                 </div>
@@ -248,12 +311,15 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({ onNavi
 
             <button
               type="submit"
-              className="px-space-xl py-3 rounded-full bg-primary text-on-primary font-label-lg text-label-lg font-semibold hover:bg-primary-container shadow-sm active:scale-98 transition-all flex items-center gap-2 cursor-pointer"
+              disabled={isSaving}
+              className="px-space-xl py-3 rounded-full bg-primary text-on-primary font-label-lg text-label-lg font-semibold hover:bg-primary-container shadow-sm active:scale-98 transition-all flex items-center gap-2 cursor-pointer disabled:opacity-60"
             >
               <span className="material-symbols-outlined text-[18px]">
                 {savedSuccess ? 'check' : 'save'}
               </span>
-              <span>{savedSuccess ? 'Preferences Saved' : 'Save Sanctuary Settings'}</span>
+              <span>
+                {isSaving ? 'Saving...' : savedSuccess ? 'Preferences Saved' : 'Save Sanctuary Settings'}
+              </span>
             </button>
           </div>
         </form>
@@ -280,13 +346,11 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({ onNavi
               </button>
               <button
                 type="button"
-                onClick={() => {
-                  setShowPurgeModal(false);
-                  onNavigate('landing');
-                }}
-                className="px-space-lg py-2 rounded-full font-label-md text-label-md bg-error text-on-error font-semibold hover:opacity-90 shadow-sm"
+                disabled={isPurging}
+                onClick={handleConfirmPurge}
+                className="px-space-lg py-2 rounded-full font-label-md text-label-md bg-error text-on-error font-semibold hover:opacity-90 shadow-sm disabled:opacity-60"
               >
-                Confirm &amp; Purge All Records
+                {isPurging ? 'Purging...' : 'Confirm & Purge All Records'}
               </button>
             </div>
           </div>

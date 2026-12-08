@@ -4,6 +4,8 @@ const {
   calculateCycleLength,
   calculateAverageCycleLength,
   calculateCycleLengths,
+  calculateRegularityMetrics,
+  daysBetween,
   predictNextPeriod,
   calculateOvulationDate,
   getFertileWindow,
@@ -13,12 +15,31 @@ const {
 
 exports.addCycle = async (req, res, next) => {
   try {
-    const { periodStart, periodEnd } = req.body
+    const { periodStart, periodEnd, flowIntensity, notes } = req.body
+
+    if (!periodStart) {
+      return res.status(400).json({ message: 'Period start date is required' })
+    }
 
     const start = new Date(periodStart)
-    const end = new Date(periodEnd)
+    if (Number.isNaN(start.getTime())) {
+      return res.status(400).json({ message: 'Invalid period start date' })
+    }
 
-    const periodLength = calculatePeriodLength(start, end)
+    let end = null
+    if (periodEnd) {
+      end = new Date(periodEnd)
+      if (Number.isNaN(end.getTime())) {
+        return res.status(400).json({ message: 'Invalid period end date' })
+      }
+      if (end < start) {
+        return res.status(400).json({ message: 'Period end date cannot be before start date' })
+      }
+    }
+
+    const fallbackPeriodDays = req.user?.typicalPeriodDays || 5
+    const fallbackCycleLength = req.user?.cycleLength || 28
+    const periodLength = end ? calculatePeriodLength(start, end) : fallbackPeriodDays
 
     const previousCycles = await Cycle.find({ user: req.user._id }).sort({
       periodStart: 1
@@ -33,7 +54,7 @@ exports.addCycle = async (req, res, next) => {
       : null
 
     const validHistoricalLengths = calculateCycleLengths(previousCycles, start)
-    const avgCycleLength = calculateAverageCycleLength(validHistoricalLengths, 28)
+    const avgCycleLength = calculateAverageCycleLength(validHistoricalLengths, fallbackCycleLength)
 
     const cycleLength =
       currentCycleLengthFromPrevious &&
@@ -47,11 +68,16 @@ exports.addCycle = async (req, res, next) => {
     const fertileWindow = getFertileWindow(ovulationDate)
     const phase = getCyclePhase(start, predictedNextPeriod, ovulationDate, new Date())
 
+    const validFlows = ['Spotting', 'Light', 'Medium', 'Regular', 'Heavy']
+    const normalizedFlow = validFlows.includes(flowIntensity) ? flowIntensity : 'Medium'
+
     const cycle = await Cycle.create({
       user: req.user._id,
       periodStart: start,
       periodEnd: end,
       periodLength,
+      flowIntensity: normalizedFlow,
+      notes: typeof notes === 'string' ? notes.trim() : undefined,
       cycleLength,
       predictedNextPeriod,
       phase,
@@ -74,7 +100,35 @@ exports.getCycles = async (req, res, next) => {
     const cycles = await Cycle.find({ user: req.user._id }).sort({
       periodStart: -1
     })
-    res.json({ success: true, cycles })
+    const fallbackCycleLength = req.user?.cycleLength || 28
+    const metrics = calculateRegularityMetrics(cycles, fallbackCycleLength)
+    const avgPeriodLength = cycles.length
+      ? Math.round(
+          cycles.reduce((sum, c) => sum + (c.periodLength || req.user?.typicalPeriodDays || 5), 0) /
+            cycles.length
+        )
+      : req.user?.typicalPeriodDays || 5
+
+    res.json({
+      success: true,
+      cycles,
+      summary: {
+        ...metrics,
+        avgPeriodLength
+      }
+    })
+  } catch (err) {
+    next(err)
+  }
+}
+
+exports.deleteCycle = async (req, res, next) => {
+  try {
+    await Cycle.findOneAndDelete({
+      _id: req.params.id,
+      user: req.user._id
+    })
+    res.json({ success: true })
   } catch (err) {
     next(err)
   }
@@ -86,35 +140,68 @@ exports.getCurrentCycleInsight = async (req, res, next) => {
       periodStart: -1
     })
 
+    const fallbackCycleLength = req.user?.cycleLength || 28
+    const fallbackPeriodDays = req.user?.typicalPeriodDays || 5
+    const lutealSpan = req.user?.lutealSpan || 14
+
     if (!cycles.length) {
-      return res.json({ success: true, insight: null })
+      return res.json({
+        success: true,
+        hasCycles: false,
+        insight: null,
+        currentDay: 1,
+        cycleLength: fallbackCycleLength,
+        periodLength: fallbackPeriodDays,
+        lutealSpan,
+        currentPhase: null,
+        predictedNextPeriod: null,
+        nextPeriodInDays: null,
+        ovulationDate: null,
+        fertileWindow: null,
+        confidence: 'low',
+        regularityScore: 0,
+        variationDays: 0
+      })
     }
 
     const latest = cycles[0]
-    const avgCycleLength = calculateAverageCycleLength(
-      calculateCycleLengths(cycles),
-      28
-    )
+    const metrics = calculateRegularityMetrics(cycles, fallbackCycleLength)
+    const avgCycleLength = metrics.avgCycleLength
     const predictedNextPeriod =
       latest.predictedNextPeriod || predictNextPeriod(latest.periodStart, avgCycleLength)
     const ovulationDate =
       latest.ovulationDate || calculateOvulationDate(predictedNextPeriod)
     const fertileWindow =
       latest.fertileWindow || getFertileWindow(ovulationDate)
+
+    const today = new Date()
     const phase = getCyclePhase(
       latest.periodStart,
       predictedNextPeriod,
       ovulationDate,
-      new Date()
+      today
     )
+    const rawDay = daysBetween(latest.periodStart, today) + 1
+    const currentDay = Math.max(1, rawDay)
+    const nextPeriodInDays = Math.max(0, daysBetween(today, predictedNextPeriod))
     const confidence = getPredictionConfidence(cycles)
 
     res.json({
       success: true,
+      hasCycles: true,
+      currentDay,
+      cycleLength: avgCycleLength,
+      periodLength: latest.periodLength || fallbackPeriodDays,
+      lutealSpan,
       currentPhase: phase,
+      periodStart: latest.periodStart,
       predictedNextPeriod,
+      nextPeriodInDays,
+      ovulationDate,
       fertileWindow,
-      confidence
+      confidence,
+      regularityScore: metrics.regularityScore,
+      variationDays: metrics.variationDays
     })
   } catch (err) {
     next(err)
@@ -134,7 +221,7 @@ exports.getCurrentCyclePhase = async (req, res, next) => {
     const latest = cycles[0]
     const avgCycleLength = calculateAverageCycleLength(
       calculateCycleLengths(cycles),
-      28
+      req.user?.cycleLength || 28
     )
     const predictedNextPeriod =
       latest.predictedNextPeriod || predictNextPeriod(latest.periodStart, avgCycleLength)

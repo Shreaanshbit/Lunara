@@ -1,17 +1,46 @@
 import React, { useState } from 'react';
-import { NavPath } from '../types';
-import { IMAGES, USER_PROFILE } from '../data/mockData';
+import { CycleInsightSummary, CycleInsightsAnalytics, NavPath, UserProfile } from '../types';
+import { IMAGES } from '../data/mockData';
 
 interface HeaderProps {
   currentPath: NavPath;
   onNavigate: (path: NavPath) => void;
   onSignOut: () => void;
   onOpenDownload?: () => void;
+  userProfile: UserProfile;
+  cycleInsight: CycleInsightSummary | null;
+  insightsAnalytics: CycleInsightsAnalytics | null;
 }
 
-export const Header: React.FC<HeaderProps> = ({ currentPath, onNavigate, onSignOut, onOpenDownload }) => {
+const PHASE_LABELS: Record<string, string> = {
+  menstrual: 'Menstrual Phase',
+  follicular: 'Follicular Phase',
+  ovulatory: 'Ovulatory Phase',
+  luteal: 'Luteal Phase',
+};
+
+export const Header: React.FC<HeaderProps> = ({
+  currentPath,
+  onNavigate,
+  onSignOut,
+  onOpenDownload,
+  userProfile,
+  cycleInsight,
+  insightsAnalytics,
+}) => {
   const [showNotifications, setShowNotifications] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
+
+  const todayLabel = new Date().toLocaleDateString([], {
+    month: 'short',
+    day: 'numeric',
+  });
+
+  const initials = (userProfile.name || 'L')
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() || '')
+    .join('');
 
   const getBreadcrumbTitle = (path: NavPath): string => {
     switch (path) {
@@ -35,20 +64,39 @@ export const Header: React.FC<HeaderProps> = ({ currentPath, onNavigate, onSignO
   };
 
   const notifications = [
-    {
-      id: 'notif-1',
-      title: 'Progesterone Peak Milestone',
-      desc: 'Day 18 marks the apex of luteal warmth. Restful rhythm advised.',
-      time: '1 hour ago',
-      unread: true
-    },
-    {
-      id: 'notif-2',
-      title: 'Correlation Synthesized',
-      desc: 'Fatigue patterns mapped across 4 cycles with 86% confidence.',
-      time: '3 hours ago',
-      unread: false
-    }
+    cycleInsight?.hasCycles && cycleInsight.currentPhase
+      ? {
+          id: 'notif-phase',
+          title: `${PHASE_LABELS[cycleInsight.currentPhase] || 'Cycle'} · Day ${cycleInsight.currentDay}`,
+          desc:
+            cycleInsight.nextPeriodInDays !== null
+              ? `Next predicted period in ${cycleInsight.nextPeriodInDays} days (${cycleInsight.confidence} confidence).`
+              : 'Your active hormonal rhythm is synced.',
+          time: 'Live sync',
+          unread: true,
+        }
+      : {
+          id: 'notif-welcome',
+          title: 'Log Your First Cycle',
+          desc: 'Add your last period start date in My Cycle to unlock predictions and phase insights.',
+          time: 'Getting started',
+          unread: true,
+        },
+    insightsAnalytics?.message
+      ? {
+          id: 'notif-pattern',
+          title: 'Pattern Insight Ready',
+          desc: insightsAnalytics.message,
+          time: `${insightsAnalytics.totalCheckIns} check-ins`,
+          unread: false,
+        }
+      : {
+          id: 'notif-checkin',
+          title: 'Daily Wellbeing Check-in',
+          desc: 'Log mood or symptoms to build personalized cycle-phase correlations.',
+          time: 'Sanctuary tip',
+          unread: false,
+        },
   ];
 
   return (
@@ -86,7 +134,7 @@ export const Header: React.FC<HeaderProps> = ({ currentPath, onNavigate, onSignO
         <div className="flex items-center gap-space-sm sm:gap-space-md relative">
           <div className="hidden lg:flex items-center gap-space-xs text-on-surface-variant font-label-md text-label-md bg-surface-container-low px-space-sm py-1.5 rounded-full">
             <span className="material-symbols-outlined text-[18px]">calendar_today</span>
-            <span>Today, Oct 14</span>
+            <span>Today, {todayLabel}</span>
           </div>
 
           {/* Download & Install App Button */}
@@ -142,13 +190,11 @@ export const Header: React.FC<HeaderProps> = ({ currentPath, onNavigate, onSignO
               onClick={() => setShowUserMenu(!showUserMenu)}
               className="flex items-center gap-space-xs pl-space-xs group focus:outline-none"
             >
-              <img 
-                alt="Profile" 
-                className="w-8 h-8 rounded-full object-cover ring-2 ring-transparent group-hover:ring-primary/30 transition-all" 
-                src={USER_PROFILE.avatar} 
-              />
+              <div className="w-8 h-8 rounded-full bg-primary-fixed text-on-primary-fixed flex items-center justify-center font-label-md font-bold text-xs ring-2 ring-transparent group-hover:ring-primary/30 transition-all">
+                {initials}
+              </div>
               <span className="hidden lg:inline-block font-label-lg text-label-lg text-on-surface group-hover:text-primary transition-colors">
-                {USER_PROFILE.name}
+                {userProfile.name}
               </span>
               <span className="material-symbols-outlined text-[16px] text-on-surface-variant hidden lg:inline-block">expand_more</span>
             </button>
@@ -157,8 +203,8 @@ export const Header: React.FC<HeaderProps> = ({ currentPath, onNavigate, onSignO
             {showUserMenu && (
               <div className="absolute right-0 top-12 w-64 bg-surface-container-lowest rounded-2xl shadow-xl p-space-sm z-50 border border-surface-container-highest animate-in fade-in duration-150">
                 <div className="px-3 py-2 border-b border-surface-container">
-                  <div className="font-label-md text-label-md text-on-surface font-bold">{USER_PROFILE.name}</div>
-                  <div className="font-body-sm text-body-sm text-xs text-on-surface-variant">{USER_PROFILE.email}</div>
+                  <div className="font-label-md text-label-md text-on-surface font-bold">{userProfile.name}</div>
+                  <div className="font-body-sm text-body-sm text-xs text-on-surface-variant">{userProfile.email}</div>
                   <div className="mt-1 flex items-center gap-1 text-[11px] text-tertiary">
                     <span className="material-symbols-outlined text-[13px]">shield</span>
                     <span>AES-256 Vault Active</span>

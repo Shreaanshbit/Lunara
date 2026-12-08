@@ -1,37 +1,136 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { NavPath, ChatMessage, MoodLog, SymptomLog } from '../types';
-import { USER_PROFILE, INITIAL_CHAT_MESSAGES, SUGGESTED_PROMPTS, IMAGES } from '../data/mockData';
+import {
+  ChatMessage,
+  CycleInsightSummary,
+  CycleInsightsAnalytics,
+  MoodLog,
+  NavPath,
+  SymptomLog,
+  UserProfile,
+} from '../types';
+import { SUGGESTED_PROMPTS, IMAGES } from '../data/mockData';
+import { fetchChatHistory, sendChatMessage } from '../services/lunaraApi';
 
 interface LunaraAIViewProps {
   onNavigate: (path: NavPath) => void;
   onOpenLogSymptoms: () => void;
   currentMood: MoodLog;
   symptoms: SymptomLog[];
+  userProfile: UserProfile;
+  cycleInsight: CycleInsightSummary | null;
+  insightsAnalytics: CycleInsightsAnalytics | null;
+  onSymptomsExtracted?: (newLogs: SymptomLog[]) => void;
 }
+
+const PHASE_META: Record<string, { label: string; roman: string; summary: string }> = {
+  menstrual: {
+    label: 'Menstrual',
+    roman: 'Phase I',
+    summary: 'Estrogen and progesterone are at baseline. Rest, warmth, and gentle pacing support your nervous system.',
+  },
+  follicular: {
+    label: 'Follicular',
+    roman: 'Phase II',
+    summary: 'Rising estradiol supports mental clarity, steady mood, and renewed energy.',
+  },
+  ovulatory: {
+    label: 'Ovulatory',
+    roman: 'Phase III',
+    summary: 'Estrogen and luteinizing hormone crest around mid-cycle, often bringing higher energy and sociability.',
+  },
+  luteal: {
+    label: 'Luteal',
+    roman: 'Phase IV',
+    summary: 'Progesterone rises while basal temperature lifts slightly. Your nervous system often benefits from calmer routines.',
+  },
+};
 
 export const LunaraAIView: React.FC<LunaraAIViewProps> = ({
   onNavigate,
   onOpenLogSymptoms,
   currentMood,
   symptoms,
+  userProfile,
+  cycleInsight,
+  insightsAnalytics,
+  onSymptomsExtracted,
 }) => {
-  const [messages, setMessages] = useState<ChatMessage[]>(INITIAL_CHAT_MESSAGES);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [isLoadingHistory, setIsLoadingHistory] = useState(true);
   const [inputValue, setInputValue] = useState('');
   const [isTyping, setIsTyping] = useState(false);
+  const [error, setError] = useState('');
   const [isListening, setIsListening] = useState(false);
   const [nutritionModalOpen, setNutritionModalOpen] = useState(false);
   const chatBottomRef = useRef<HTMLDivElement>(null);
+
+  const activePhaseKey = cycleInsight?.currentPhase || 'luteal';
+  const phaseMeta = PHASE_META[activePhaseKey] || PHASE_META.luteal;
+  const recentSymptomSummary =
+    symptoms.length > 0
+      ? symptoms
+          .slice(0, 3)
+          .map((s) => s.name)
+          .join(', ')
+      : 'No recent symptoms';
+
+  useEffect(() => {
+    let cancelled = false;
+    setIsLoadingHistory(true);
+    fetchChatHistory()
+      .then((history) => {
+        if (cancelled) return;
+        if (history.length > 0) {
+          setMessages(history);
+        } else {
+          setMessages([
+            {
+              id: 'welcome-1',
+              sender: 'lunara',
+              time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+              text: `Good to see you, ${userProfile.preferredName}. ${
+                cycleInsight?.hasCycles
+                  ? `You're on Day ${cycleInsight.currentDay} (${phaseMeta.label} phase). `
+                  : ''
+              }How are you feeling emotionally and physically today?`,
+              actionChips: [
+                { label: 'Log a Symptom', icon: 'add', action: 'log_symptom' },
+                { label: 'Open Cycle Calendar', icon: 'timelapse', action: 'calendar' },
+              ],
+            },
+          ]);
+        }
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setMessages([
+          {
+            id: 'welcome-fallback',
+            sender: 'lunara',
+            time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+            text: `Hello ${userProfile.preferredName}. Share what's on your mind or how your body feels today.`,
+          },
+        ]);
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoadingHistory(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [userProfile.preferredName]);
 
   useEffect(() => {
     chatBottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, isTyping]);
 
-  const handleSend = (textToSend?: string) => {
-    const text = textToSend || inputValue.trim();
-    if (!text) return;
+  const handleSend = async (textToSend?: string) => {
+    const text = (textToSend ?? inputValue).trim();
+    if (!text || isTyping) return;
 
-    const now = new Date();
-    const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    setError('');
+    const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
     const newUserMsg: ChatMessage = {
       id: `user-${Date.now()}`,
@@ -41,63 +140,27 @@ export const LunaraAIView: React.FC<LunaraAIViewProps> = ({
     };
 
     setMessages((prev) => [...prev, newUserMsg]);
-    setInputValue('');
+    if (!textToSend) setInputValue('');
     setIsTyping(true);
 
-    // Contextual Lunara intelligent response
-    setTimeout(() => {
-      let replyText = '';
-      let insightCallout: { title: string; description: string } | undefined = undefined;
-      let actionChips: { label: string; icon: string; action: string }[] | undefined = undefined;
-
-      const lower = text.toLowerCase();
-      if (lower.includes('tired') || lower.includes('fatigue') || lower.includes('sleep') || lower.includes('energy')) {
-        replyText = `On Day ${USER_PROFILE.currentDay}, your basal temperature stays slightly elevated and progesterone peaks. In your previous 3 cycles, this temporary lull is followed by a natural stabilizing period around Day 22. Honouring your physical cues with 20–30 minutes of somatic stillness and warm liquids is profoundly restorative.`;
-        insightCallout = {
-          title: 'Metabolic Energy Shift',
-          description: 'Basal metabolic energy consumption rises by roughly 100–300 kcal/day in the luteal phase, which can trigger mid-afternoon sluggishness.',
-        };
-        actionChips = [
-          { label: 'View 3 Gentle Energy Tips', icon: 'spa', action: 'tips' },
-          { label: 'Hydration & Electrolytes', icon: 'local_drink', action: 'hydrate' },
-        ];
-      } else if (lower.includes('phase') || lower.includes('cycle') || lower.includes('when')) {
-        replyText = `You are currently on Day 18 of your 29-day cycle, situated firmly in the Luteal phase (Phase III). Your next estimated menstrual onset is in approximately 9 days (October 23). Ovulation was recorded around Day 14.`;
-        actionChips = [
-          { label: 'Open Cycle Calendar', icon: 'timelapse', action: 'calendar' },
-        ];
-      } else if (lower.includes('pattern') || lower.includes('correlat') || lower.includes('headache')) {
-        replyText = `Looking across your 6 months of historical logs, we detect two strong signatures: your headaches occur almost exclusively after 2+ nights of sleep under 6.5 hours paired with stress scores above 6/10. Furthermore, afternoon fatigue peaks between Days 17 and 20.`;
-        insightCallout = {
-          title: 'Verified Correlation Signature',
-          description: 'Magnesium glycinate taken 45 minutes before sleep reduced Day 19 tension by 54% in your August cycle.',
-        };
-      } else if (lower.includes('symptom') || lower.includes('bloat') || lower.includes('cramp')) {
-        const loggedNames = symptoms.map((s) => s.name).join(', ');
-        replyText = `Today you've logged: ${loggedNames}. Mild bloating and fatigue are very characteristic of elevated progesterone slowing intestinal transit. Sipping ginger or chamomile tea and light hip openers gently relieves abdominal pressure.`;
-        actionChips = [
-          { label: 'Log New Symptom', icon: 'add', action: 'log_symptom' },
-        ];
-      } else {
-        replyText = `I'm reflecting on your logged patterns. On Day 18 of your luteal rhythm, your nervous system is biologically tuned for quiet inward processing. What feels most nurturing for you in this moment?`;
-        actionChips = [
-          { label: 'Explore Gentle Practice', icon: 'spa', action: 'tips' },
-          { label: 'Review Luteal Guide', icon: 'menu_book', action: 'guide' },
-        ];
-      }
-
+    try {
+      const response = await sendChatMessage(text);
       const newLunaraMsg: ChatMessage = {
         id: `lunara-${Date.now()}`,
         sender: 'lunara',
         time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        text: replyText,
-        insightCallout,
-        actionChips,
+        text: response.reply,
+        insightCallout: response.insightCallout || undefined,
       };
-
-      setIsTyping(false);
       setMessages((prev) => [...prev, newLunaraMsg]);
-    }, 1200);
+      if (response.createdLogs.length > 0 && onSymptomsExtracted) {
+        onSymptomsExtracted(response.createdLogs);
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to reach Lunara AI right now.');
+    } finally {
+      setIsTyping(false);
+    }
   };
 
   const handleChipClick = (action: string) => {
@@ -115,15 +178,32 @@ export const LunaraAIView: React.FC<LunaraAIViewProps> = ({
   };
 
   const toggleMic = () => {
-    if (!isListening) {
-      setIsListening(true);
-      setTimeout(() => {
-        setIsListening(false);
-        setInputValue('How does progesterone affect my afternoon focus?');
-      }, 2500);
-    } else {
-      setIsListening(false);
+    const SpeechRecognition =
+      (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+
+    if (!SpeechRecognition) {
+      setInputValue('How might my current cycle phase affect my mood and energy?');
+      return;
     }
+
+    if (isListening) {
+      setIsListening(false);
+      return;
+    }
+
+    const recognition = new SpeechRecognition();
+    recognition.lang = 'en-US';
+    recognition.interimResults = false;
+    setIsListening(true);
+
+    recognition.onresult = (event: any) => {
+      const transcript = event.results?.[0]?.[0]?.transcript;
+      if (transcript) setInputValue(transcript);
+      setIsListening(false);
+    };
+    recognition.onerror = () => setIsListening(false);
+    recognition.onend = () => setIsListening(false);
+    recognition.start();
   };
 
   return (
@@ -149,7 +229,11 @@ export const LunaraAIView: React.FC<LunaraAIViewProps> = ({
               <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-primary" />
             </span>
             <span className="font-label-md text-label-md text-on-surface font-medium">
-              Synthesizing 3 Previous Cycles
+              {insightsAnalytics?.cyclesAnalyzed
+                ? `Synthesizing ${insightsAnalytics.cyclesAnalyzed} Logged Cycle${
+                    insightsAnalytics.cyclesAnalyzed === 1 ? '' : 's'
+                  }`
+                : 'Gemini Companion Connected'}
             </span>
           </div>
         </header>
@@ -165,7 +249,9 @@ export const LunaraAIView: React.FC<LunaraAIViewProps> = ({
             >
               <span className="material-symbols-outlined text-[16px] text-primary">timelapse</span>
               <span className="font-label-md text-label-md font-semibold">
-                Cycle Day {USER_PROFILE.currentDay} · {USER_PROFILE.phase}
+                {cycleInsight?.hasCycles
+                  ? `Cycle Day ${cycleInsight.currentDay} · ${phaseMeta.label}`
+                  : 'Log Cycle Start'}
               </span>
               <span className="material-symbols-outlined text-[14px] opacity-70 group-hover:translate-x-0.5 transition-transform">
                 arrow_forward
@@ -183,14 +269,14 @@ export const LunaraAIView: React.FC<LunaraAIViewProps> = ({
             {/* Symptoms Neutral Warm Badge */}
             <div className="shrink-0 flex items-center gap-space-xs bg-surface-container-high text-on-surface-variant px-space-sm py-1.5 rounded-full shadow-sm">
               <span className="material-symbols-outlined text-[16px]">symptoms</span>
-              <span className="font-label-md text-label-md">Fatigue, Mild Bloating</span>
+              <span className="font-label-md text-label-md">{recentSymptomSummary}</span>
             </div>
 
             {/* Sleep Metric Badge */}
             <div className="shrink-0 flex items-center gap-space-xs bg-surface-container-low text-on-surface px-space-sm py-1.5 rounded-full shadow-sm">
               <span className="material-symbols-outlined text-[16px] text-tertiary">bedtime</span>
               <span className="font-label-md text-label-md">
-                Sleep: <strong className="font-semibold">{USER_PROFILE.sleepHours}</strong>
+                Sleep: <strong className="font-semibold">{userProfile.sleepHours}</strong>
               </span>
             </div>
 
@@ -222,9 +308,15 @@ export const LunaraAIView: React.FC<LunaraAIViewProps> = ({
               {/* Date Marker */}
               <div className="flex items-center justify-center my-space-xs">
                 <span className="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-widest bg-surface-container px-space-sm py-1 rounded-full">
-                  Today · October 14
+                  Today · {new Date().toLocaleDateString([], { month: 'long', day: 'numeric' })}
                 </span>
               </div>
+
+              {isLoadingHistory && (
+                <div className="text-center py-space-md text-on-surface-variant text-sm">
+                  Loading your conversation sanctuary...
+                </div>
+              )}
 
               {/* Messages Map */}
               {messages.map((msg) => {
@@ -241,17 +333,15 @@ export const LunaraAIView: React.FC<LunaraAIViewProps> = ({
                         <span className="material-symbols-outlined text-[18px]">auto_awesome</span>
                       </div>
                     ) : (
-                      <img
-                        className="w-8 h-8 rounded-full object-cover shrink-0 shadow-sm mt-0.5"
-                        alt="Elena avatar"
-                        src={USER_PROFILE.chatAvatar}
-                      />
+                      <div className="w-8 h-8 rounded-full bg-primary-fixed text-on-primary-fixed flex items-center justify-center shrink-0 shadow-sm mt-0.5 font-label-sm font-bold text-xs">
+                        {userProfile.preferredName.slice(0, 2).toUpperCase()}
+                      </div>
                     )}
 
                     <div className={`flex flex-col gap-1.5 ${isLunara ? 'w-full' : 'items-end'}`}>
                       <div className="flex items-center gap-space-xs">
                         <span className={`font-label-md text-label-md font-semibold ${isLunara ? 'text-primary' : 'text-on-surface'}`}>
-                          {isLunara ? 'Lunara' : USER_PROFILE.preferredName}
+                          {isLunara ? 'Lunara' : userProfile.preferredName}
                         </span>
                         <span className="font-label-sm text-label-sm text-on-surface-variant">
                           {msg.time}
@@ -385,6 +475,11 @@ export const LunaraAIView: React.FC<LunaraAIViewProps> = ({
 
             {/* Sticky Chat Input Deck */}
             <div className="bg-surface-container-lowest rounded-2xl p-space-sm shadow-md flex flex-col gap-space-xs sticky bottom-4 z-30 border border-surface-container-high/60">
+              {error && (
+                <div className="rounded-xl bg-error-container/70 text-on-error-container px-3 py-1.5 text-xs font-medium">
+                  {error}
+                </div>
+              )}
               <form
                 className="flex items-center gap-space-xs"
                 id="chatForm"
@@ -457,11 +552,17 @@ export const LunaraAIView: React.FC<LunaraAIViewProps> = ({
                 <span className="font-label-sm text-label-sm text-on-surface-variant">Live Synced</span>
               </div>
               <div className="flex items-baseline gap-space-xs">
-                <span className="font-headline-lg text-headline-lg text-on-surface">Luteal</span>
-                <span className="font-body-md text-body-md text-on-surface-variant">· Phase III</span>
+                <span className="font-headline-lg text-headline-lg text-on-surface">
+                  {cycleInsight?.hasCycles ? phaseMeta.label : 'Cycle Unset'}
+                </span>
+                <span className="font-body-md text-body-md text-on-surface-variant">
+                  · {cycleInsight?.hasCycles ? phaseMeta.roman : 'Ready'}
+                </span>
               </div>
               <p className="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">
-                Hormonal baseline shows rising progesterone while estrogen undergoes a secondary minor peak. Basal temperature typically elevates by 0.3°C.
+                {cycleInsight?.hasCycles
+                  ? phaseMeta.summary
+                  : 'Log your last period start in My Cycle to tailor Lunara AI to your active phase.'}
               </p>
 
               {/* Hormonal Progression Arc SVG */}
@@ -533,16 +634,25 @@ export const LunaraAIView: React.FC<LunaraAIViewProps> = ({
               <ul className="flex flex-col gap-space-xs font-body-sm text-body-sm text-on-surface-variant">
                 <li className="flex items-start gap-space-xs">
                   <span className="h-1.5 w-1.5 rounded-full bg-primary mt-2 shrink-0" />
-                  <span>Sleep under 6.5h causes a 40% jump in sugar cravings during Luteal days 16–22.</span>
+                  <span>
+                    {insightsAnalytics?.message ||
+                      'Mention symptoms or feelings naturally in chat — Lunara can detect and log them for you.'}
+                  </span>
                 </li>
-                <li className="flex items-start gap-space-xs">
-                  <span className="h-1.5 w-1.5 rounded-full bg-secondary mt-2 shrink-0" />
-                  <span>Headache onset drops noticeably when evening screen time halts by 10:00 PM.</span>
-                </li>
-                <li className="flex items-start gap-space-xs">
-                  <span className="h-1.5 w-1.5 rounded-full bg-tertiary mt-2 shrink-0" />
-                  <span>Gentle yin yoga on Day 19 mitigates lower back tightness better than total inactivity.</span>
-                </li>
+                {insightsAnalytics?.commonSymptoms?.length ? (
+                  <li className="flex items-start gap-space-xs">
+                    <span className="h-1.5 w-1.5 rounded-full bg-secondary mt-2 shrink-0" />
+                    <span>
+                      Common in current phase: {insightsAnalytics.commonSymptoms.join(', ')}.
+                    </span>
+                  </li>
+                ) : null}
+                {insightsAnalytics?.moodTrend ? (
+                  <li className="flex items-start gap-space-xs">
+                    <span className="h-1.5 w-1.5 rounded-full bg-tertiary mt-2 shrink-0" />
+                    <span>Frequent phase mood: {insightsAnalytics.moodTrend}.</span>
+                  </li>
+                ) : null}
               </ul>
             </div>
           </aside>

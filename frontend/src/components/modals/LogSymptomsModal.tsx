@@ -1,10 +1,14 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { SymptomLog } from '../../types';
 
 interface LogSymptomsModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onAddSymptom: (symptom: SymptomLog) => void;
+  onAddSymptom: (payload: {
+    name: string;
+    category: SymptomLog['category'];
+    severity: number;
+  }) => Promise<void> | void;
 }
 
 export const LogSymptomsModal: React.FC<LogSymptomsModalProps> = ({
@@ -15,6 +19,14 @@ export const LogSymptomsModal: React.FC<LogSymptomsModalProps> = ({
   const [name, setName] = useState('');
   const [severity, setSeverity] = useState(4);
   const [category, setCategory] = useState<'physical' | 'digestive' | 'cervical' | 'cognitive'>('physical');
+  const [isSaving, setIsSaving] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (isOpen) {
+      setError('');
+    }
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -37,24 +49,26 @@ export const LogSymptomsModal: React.FC<LogSymptomsModalProps> = ({
     return `Intense · ${val}/10`;
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
 
-    const newSymptom: SymptomLog = {
-      id: `s-${Date.now()}`,
-      name: name.trim(),
-      category,
-      severity,
-      severityLabel: getSeverityLabel(severity),
-      timeLogged: 'Today, Just now',
-      color: category === 'physical' ? '#675491' : category === 'digestive' ? '#8e4647' : '#52604e',
-    };
-
-    onAddSymptom(newSymptom);
-    setName('');
-    setSeverity(4);
-    onClose();
+    setError('');
+    setIsSaving(true);
+    try {
+      await onAddSymptom({
+        name: name.trim(),
+        category,
+        severity,
+      });
+      setName('');
+      setSeverity(4);
+      onClose();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to log symptom.');
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   return (
@@ -101,6 +115,11 @@ export const LogSymptomsModal: React.FC<LogSymptomsModalProps> = ({
         </div>
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-space-md pt-space-xs">
+          {error && (
+            <div className="rounded-xl bg-error-container/70 text-on-error-container px-3 py-2 text-xs font-medium">
+              {error}
+            </div>
+          )}
           {/* Custom Name */}
           <div className="flex flex-col gap-1">
             <label className="font-label-md text-label-md text-on-surface">Symptom or Bodily Cue</label>
@@ -161,10 +180,10 @@ export const LogSymptomsModal: React.FC<LogSymptomsModalProps> = ({
             </button>
             <button
               type="submit"
-              disabled={!name.trim()}
+              disabled={!name.trim() || isSaving}
               className="px-space-lg py-2 rounded-full font-label-md text-label-md bg-primary text-on-primary hover:bg-primary-container shadow-sm disabled:opacity-50 transition-all"
             >
-              Log Symptom
+              {isSaving ? 'Saving...' : 'Log Symptom'}
             </button>
           </div>
         </form>

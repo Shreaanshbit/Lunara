@@ -1,21 +1,28 @@
 const MoodLog = require('../models/moodLog')
 
+const clampScore = (val) => {
+  if (val === undefined || val === null || val === '') return undefined
+  const num = Number(val)
+  if (!Number.isFinite(num)) return undefined
+  return Math.min(10, Math.max(0, Math.round(num)))
+}
+
 exports.createMoodLog = async (req, res, next) => {
   try {
     const mood = req.body.primaryMood ?? req.body.mood
-    if (!mood) {
+    if (!mood || typeof mood !== 'string' || !mood.trim()) {
       return res.status(400).json({ message: 'Mood is required' })
     }
 
     const log = await MoodLog.create({
       user: req.user._id,
-      mood,
-      stressLevel: req.body.stressLevel ?? req.body.stress ?? req.body.somaticTension,
-      anxietyLevel: req.body.anxietyLevel ?? req.body.anxiety,
-      energyLevel: req.body.energyLevel ?? req.body.energy,
-      creativeInception: req.body.creativeInception,
-      somaticTension: req.body.somaticTension,
-      notes: req.body.notes
+      mood: mood.trim(),
+      stressLevel: clampScore(req.body.stressLevel ?? req.body.stress ?? req.body.somaticTension),
+      anxietyLevel: clampScore(req.body.anxietyLevel ?? req.body.anxiety),
+      energyLevel: clampScore(req.body.energyLevel ?? req.body.energy),
+      creativeInception: clampScore(req.body.creativeInception),
+      somaticTension: clampScore(req.body.somaticTension),
+      notes: typeof req.body.notes === 'string' ? req.body.notes.trim() : undefined
     })
 
     res.status(201).json({ success: true, log })
@@ -26,8 +33,12 @@ exports.createMoodLog = async (req, res, next) => {
 
 exports.getMoodLogs = async (req, res, next) => {
   try {
-    const logs = await MoodLog.find({ user: req.user._id }).sort({ date: -1 })
-    res.json({ success: true, logs })
+    const logs = await MoodLog.find({ user: req.user._id }).sort({ date: -1, createdAt: -1 })
+    res.json({
+      success: true,
+      logs,
+      latestLog: logs[0] || null
+    })
   } catch (err) {
     next(err)
   }

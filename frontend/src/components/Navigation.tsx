@@ -1,14 +1,39 @@
 import React from 'react';
-import { NavPath } from '../types';
-import { IMAGES, USER_PROFILE } from '../data/mockData';
+import { CycleInsightSummary, NavPath } from '../types';
+import { IMAGES } from '../data/mockData';
 
 interface NavigationProps {
   currentPath: NavPath;
   onNavigate: (path: NavPath) => void;
   onOpenDownload?: () => void;
+  cycleInsight: CycleInsightSummary | null;
 }
 
-export const Navigation: React.FC<NavigationProps> = ({ currentPath, onNavigate, onOpenDownload }) => {
+const PHASE_COPY: Record<string, { label: string; status: string }> = {
+  menstrual: {
+    label: 'Menstrual Phase',
+    status: 'Restorative warmth and gentle pacing recommended.',
+  },
+  follicular: {
+    label: 'Follicular Phase',
+    status: 'Rising estradiol supports curiosity and clarity.',
+  },
+  ovulatory: {
+    label: 'Ovulatory Phase',
+    status: 'Peak energy and outward connection window.',
+  },
+  luteal: {
+    label: 'Luteal Phase',
+    status: 'Progesterone peaking. Restful focus recommended.',
+  },
+};
+
+export const Navigation: React.FC<NavigationProps> = ({
+  currentPath,
+  onNavigate,
+  onOpenDownload,
+  cycleInsight,
+}) => {
   const navItems = [
     { id: 'dashboard' as NavPath, label: 'Dashboard', icon: 'home' },
     { id: 'my-cycle' as NavPath, label: 'My Cycle', icon: 'timelapse' },
@@ -94,13 +119,21 @@ export const Navigation: React.FC<NavigationProps> = ({ currentPath, onNavigate,
               <span className="h-2 w-2 rounded-full bg-secondary animate-pulse" />
             </div>
             <div className="font-headline-sm text-headline-sm text-on-surface">
-              Day {USER_PROFILE.currentDay}{' '}
-              <span className="font-body-sm text-body-sm text-on-surface-variant">
-                · {USER_PROFILE.phase}
-              </span>
+              {cycleInsight?.hasCycles ? (
+                <>
+                  Day {cycleInsight.currentDay}{' '}
+                  <span className="font-body-sm text-body-sm text-on-surface-variant">
+                    · {PHASE_COPY[cycleInsight.currentPhase || 'luteal']?.label || 'Active Cycle'}
+                  </span>
+                </>
+              ) : (
+                <span className="font-body-md text-body-md text-on-surface">No cycle logged yet</span>
+              )}
             </div>
             <p className="font-body-sm text-body-sm text-on-surface-variant leading-tight">
-              {USER_PROFILE.phaseStatus}
+              {cycleInsight?.hasCycles
+                ? PHASE_COPY[cycleInsight.currentPhase || 'luteal']?.status
+                : 'Log your last period start in My Cycle to personalize predictions.'}
             </p>
           </div>
 

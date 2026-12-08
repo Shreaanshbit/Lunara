@@ -5,12 +5,14 @@ interface SymptomsViewProps {
   onNavigate: (path: NavPath) => void;
   onOpenLogSymptoms: () => void;
   symptoms: SymptomLog[];
+  onDeleteSymptom?: (id: string) => Promise<void> | void;
 }
 
 export const SymptomsView: React.FC<SymptomsViewProps> = ({
   onNavigate,
   onOpenLogSymptoms,
   symptoms,
+  onDeleteSymptom,
 }) => {
   const categories = [
     {
@@ -101,51 +103,79 @@ export const SymptomsView: React.FC<SymptomsViewProps> = ({
             </span>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-space-md">
-            {symptoms.map((s) => (
-              <div
-                key={s.id}
-                className="bg-surface-container-low p-space-md rounded-xl flex flex-col justify-between gap-space-sm hover:shadow-xs transition-shadow"
+          {symptoms.length === 0 ? (
+            <div className="p-space-lg rounded-xl bg-surface-container-low text-center flex flex-col items-center gap-space-sm">
+              <span className="material-symbols-outlined text-[32px] text-outline">vital_signs</span>
+              <p className="font-body-md text-body-md text-on-surface-variant">
+                No symptoms logged yet. Record bodily cues or chat with Lunara AI to track patterns.
+              </p>
+              <button
+                onClick={onOpenLogSymptoms}
+                type="button"
+                className="px-space-md py-2 rounded-full bg-primary text-on-primary font-label-md text-label-md cursor-pointer"
               >
-                <div className="flex items-start justify-between">
-                  <div className="flex items-center gap-2">
-                    <span className="w-3 h-3 rounded-full mt-0.5" style={{ backgroundColor: s.color }} />
-                    <span className="font-headline-sm text-headline-sm text-on-surface">{s.name}</span>
+                + Log First Symptom
+              </button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-space-md">
+              {symptoms.map((s) => (
+                <div
+                  key={s.id}
+                  className="bg-surface-container-low p-space-md rounded-xl flex flex-col justify-between gap-space-sm hover:shadow-xs transition-shadow"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="w-3 h-3 rounded-full mt-0.5 shrink-0" style={{ backgroundColor: s.color }} />
+                      <span className="font-headline-sm text-headline-sm text-on-surface">{s.name}</span>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <span className="font-label-sm text-label-sm px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant uppercase text-[10px]">
+                        {s.category}
+                      </span>
+                      {onDeleteSymptom && (
+                        <button
+                          type="button"
+                          onClick={() => onDeleteSymptom(s.id)}
+                          title="Remove symptom"
+                          className="p-1 rounded-full text-on-surface-variant hover:text-error hover:bg-surface-container transition-colors cursor-pointer"
+                        >
+                          <span className="material-symbols-outlined text-[16px]">delete</span>
+                        </button>
+                      )}
+                    </div>
                   </div>
-                  <span className="font-label-sm text-label-sm px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant uppercase text-[10px]">
-                    {s.category}
-                  </span>
-                </div>
 
-                <div className="flex flex-col gap-1">
-                  <div className="flex justify-between font-label-sm text-label-sm">
-                    <span className="text-on-surface-variant">Intensity</span>
-                    <span className="text-primary font-semibold">{s.severityLabel}</span>
+                  <div className="flex flex-col gap-1">
+                    <div className="flex justify-between font-label-sm text-label-sm">
+                      <span className="text-on-surface-variant">Intensity</span>
+                      <span className="text-primary font-semibold">{s.severityLabel}</span>
+                    </div>
+                    <div className="w-full bg-surface-container-highest h-1.5 rounded-full overflow-hidden">
+                      <div
+                        className="h-full rounded-full transition-all duration-300"
+                        style={{
+                          width: `${s.severity * 10}%`,
+                          backgroundColor: s.color,
+                        }}
+                      />
+                    </div>
                   </div>
-                  <div className="w-full bg-surface-container-highest h-1.5 rounded-full overflow-hidden">
-                    <div
-                      className="h-full rounded-full transition-all duration-300"
-                      style={{
-                        width: `${s.severity * 10}%`,
-                        backgroundColor: s.color,
-                      }}
-                    />
-                  </div>
-                </div>
 
-                <div className="flex items-center justify-between pt-1 border-t border-surface-container/60 text-xs text-on-surface-variant font-body-sm">
-                  <span>{s.timeLogged}</span>
-                  <button
-                    onClick={() => onNavigate('lunara-ai')}
-                    className="text-secondary hover:underline font-label-sm text-label-sm flex items-center gap-1 cursor-pointer"
-                  >
-                    <span>Analyze</span>
-                    <span className="material-symbols-outlined text-[13px]">auto_awesome</span>
-                  </button>
+                  <div className="flex items-center justify-between pt-1 border-t border-surface-container/60 text-xs text-on-surface-variant font-body-sm">
+                    <span>{s.timeLogged}</span>
+                    <button
+                      onClick={() => onNavigate('lunara-ai')}
+                      className="text-secondary hover:underline font-label-sm text-label-sm flex items-center gap-1 cursor-pointer"
+                    >
+                      <span>Analyze</span>
+                      <span className="material-symbols-outlined text-[13px]">auto_awesome</span>
+                    </button>
+                  </div>
                 </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </div>

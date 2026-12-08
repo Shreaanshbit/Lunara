@@ -1,6 +1,13 @@
 import React from 'react';
-import { NavPath, MoodLog, SymptomLog } from '../types';
-import { USER_PROFILE, IMAGES } from '../data/mockData';
+import {
+  CycleInsightSummary,
+  CycleInsightsAnalytics,
+  MoodLog,
+  NavPath,
+  SymptomLog,
+  UserProfile,
+} from '../types';
+import { IMAGES } from '../data/mockData';
 
 interface DashboardViewProps {
   onNavigate: (path: NavPath) => void;
@@ -8,7 +15,44 @@ interface DashboardViewProps {
   onOpenLogSymptoms: () => void;
   currentMood: MoodLog;
   symptoms: SymptomLog[];
+  userProfile: UserProfile;
+  cycleInsight: CycleInsightSummary | null;
+  insightsAnalytics: CycleInsightsAnalytics | null;
 }
+
+const PHASE_DETAILS: Record<
+  string,
+  { name: string; title: string; advice: string; curveTitle: string }
+> = {
+  menstrual: {
+    name: 'Menstrual',
+    title: 'Restorative warmth & gentle release',
+    advice:
+      'Estrogen and progesterone are at baseline. Honour slower pacing, warm fluids, and comforting rest.',
+    curveTitle: 'Hormone Baseline',
+  },
+  follicular: {
+    name: 'Follicular',
+    title: 'Rising clarity & creative momentum',
+    advice:
+      'Gradually rising estradiol supports mental focus, fresh ideas, and lighter physical movement.',
+    curveTitle: 'Estradiol Rising',
+  },
+  ovulatory: {
+    name: 'Ovulatory',
+    title: 'Peak vitality & outward resonance',
+    advice:
+      'Estrogen and luteinizing hormone peak around mid-cycle. Great window for connection and steady hydration.',
+    curveTitle: 'Ovulatory Peak',
+  },
+  luteal: {
+    name: 'Luteal',
+    title: 'Restful rhythm encouraged',
+    advice:
+      'Progesterone levels are naturally elevated. You may feel a desire for calmer routines, earlier bedtimes, and grounding meals.',
+    curveTitle: 'Progesterone Peak',
+  },
+};
 
 export const DashboardView: React.FC<DashboardViewProps> = ({
   onNavigate,
@@ -16,10 +60,35 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   onOpenLogSymptoms,
   currentMood,
   symptoms,
+  userProfile,
+  cycleInsight,
+  insightsAnalytics,
 }) => {
   const [reportExported, setReportExported] = React.useState(false);
 
+  const activePhase = cycleInsight?.currentPhase || 'luteal';
+  const phaseInfo = PHASE_DETAILS[activePhase] || PHASE_DETAILS.luteal;
+  const currentDay = cycleInsight?.hasCycles ? cycleInsight.currentDay : 1;
+  const cycleLength = cycleInsight?.cycleLength || userProfile.cycleLength || 28;
+  const nextPeriodInDays = cycleInsight?.nextPeriodInDays;
+  const clampedDay = Math.min(currentDay, cycleLength);
+  const progressPercent = Math.min(100, Math.max(4, Math.round((clampedDay / cycleLength) * 100)));
+
   const handleExport = () => {
+    const payload = {
+      exportedAt: new Date().toISOString(),
+      user: { name: userProfile.name, email: userProfile.email },
+      cycleInsight,
+      currentMood,
+      symptoms,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `lunara-snapshot-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
     setReportExported(true);
     setTimeout(() => setReportExported(false), 3000);
   };
@@ -32,14 +101,24 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           <div className="flex flex-col gap-space-2xs">
             <div className="flex items-center gap-space-xs text-on-surface-variant font-label-sm text-label-sm uppercase tracking-wider">
               <span className="inline-block w-2 h-2 rounded-full bg-secondary" />
-              <span>Day {USER_PROFILE.currentDay} · Sanctuary Overview</span>
+              <span>
+                {cycleInsight?.hasCycles
+                  ? `Day ${currentDay} · Sanctuary Overview`
+                  : 'Sanctuary Overview'}
+              </span>
             </div>
             <h1 className="font-headline-xl text-headline-xl text-on-surface tracking-tight">
-              Good morning, {USER_PROFILE.preferredName}
+              Good morning, {userProfile.preferredName}
             </h1>
             <p className="font-body-lg text-body-lg text-on-surface-variant max-w-2xl">
-              Here's a look at your wellbeing today. You're in your{' '}
-              <span className="text-secondary font-medium">Luteal phase</span>.
+              {cycleInsight?.hasCycles ? (
+                <>
+                  Here&apos;s a look at your wellbeing today. You&apos;re in your{' '}
+                  <span className="text-secondary font-medium">{phaseInfo.name} phase</span>.
+                </>
+              ) : (
+                'Log your last period start in My Cycle to personalize your daily phase guidance.'
+              )}
             </p>
           </div>
 
@@ -101,10 +180,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   </span>
                   <div className="flex items-baseline gap-space-xs">
                     <h2 className="font-headline-lg text-headline-lg text-on-surface font-normal">
-                      Cycle Day {USER_PROFILE.currentDay}
+                      {cycleInsight?.hasCycles ? `Cycle Day ${currentDay}` : 'Cycle Tracking'}
                     </h2>
                     <span className="font-headline-sm text-headline-sm text-on-surface-variant italic">
-                      · Luteal
+                      · {cycleInsight?.hasCycles ? phaseInfo.name : 'Ready to start'}
                     </span>
                   </div>
                 </div>
@@ -112,14 +191,16 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   <div className="flex flex-col">
                     <span className="font-label-sm text-label-sm text-on-surface-variant">Next Period</span>
                     <span className="font-label-lg text-label-lg text-primary font-bold">
-                      in {USER_PROFILE.nextPeriodInDays} days
+                      {nextPeriodInDays !== null && nextPeriodInDays !== undefined
+                        ? `in ${nextPeriodInDays} days`
+                        : 'Log a cycle'}
                     </span>
                   </div>
                   <div className="w-px h-6 bg-surface-container-highest" />
                   <div className="flex flex-col">
                     <span className="font-label-sm text-label-sm text-on-surface-variant">Cycle Length</span>
                     <span className="font-label-lg text-label-lg text-on-surface font-semibold">
-                      {USER_PROFILE.cycleLength} days avg
+                      {cycleLength} days avg
                     </span>
                   </div>
                 </div>
@@ -128,42 +209,43 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               {/* Phase Visualization (Linear & Interactive Aesthetic) */}
               <div className="flex flex-col gap-space-sm pt-space-xs">
                 <div className="flex items-center justify-between text-on-surface-variant font-label-sm text-label-sm flex-wrap gap-y-1">
-                  <div className="flex items-center gap-space-2xs text-primary font-semibold">
+                  <div className={`flex items-center gap-space-2xs ${activePhase === 'menstrual' ? 'text-primary font-bold' : 'text-primary/80'}`}>
                     <span className="w-1.5 h-1.5 rounded-full bg-primary" />
-                    <span>Menstrual (1-5)</span>
+                    <span>Menstrual (1–5)</span>
                   </div>
-                  <div className="flex items-center gap-space-2xs text-tertiary">
+                  <div className={`flex items-center gap-space-2xs ${activePhase === 'follicular' ? 'text-tertiary font-bold' : 'text-tertiary/80'}`}>
                     <span className="w-1.5 h-1.5 rounded-full bg-tertiary" />
-                    <span>Follicular (6-13)</span>
+                    <span>Follicular (6–13)</span>
                   </div>
-                  <div className="flex items-center gap-space-2xs text-outline">
+                  <div className={`flex items-center gap-space-2xs ${activePhase === 'ovulatory' ? 'text-outline font-bold' : 'text-outline/80'}`}>
                     <span className="w-1.5 h-1.5 rounded-full bg-outline" />
-                    <span>Ovulation (14-16)</span>
+                    <span>Ovulation (14–16)</span>
                   </div>
-                  <div className="flex items-center gap-space-2xs text-secondary font-bold">
-                    <span className="w-2 h-2 rounded-full bg-secondary animate-pulse" />
-                    <span>Luteal (17-29)</span>
+                  <div className={`flex items-center gap-space-2xs ${activePhase === 'luteal' ? 'text-secondary font-bold' : 'text-secondary/80'}`}>
+                    <span className="w-2 h-2 rounded-full bg-secondary" />
+                    <span>Luteal (17–{cycleLength})</span>
                   </div>
                 </div>
 
                 {/* Segmented Progress Bar */}
                 <div className="relative w-full h-4 bg-surface-container rounded-full overflow-hidden flex p-0.5 gap-1">
-                  {/* Menstrual segment (5/29 ~ 17.2%) */}
                   <div className="h-full bg-primary/80 rounded-full" style={{ width: '17.2%' }} />
-                  {/* Follicular segment (8/29 ~ 27.6%) */}
                   <div className="h-full bg-tertiary/70 rounded-full" style={{ width: '27.6%' }} />
-                  {/* Ovulation segment (3/29 ~ 10.3%) */}
                   <div className="h-full bg-outline/60 rounded-full" style={{ width: '10.3%' }} />
-                  {/* Luteal segment (13/29 ~ 44.8%) with active marker */}
                   <div className="relative h-full bg-surface-container-highest rounded-full overflow-hidden" style={{ width: '44.8%' }}>
-                    <div className="h-full bg-secondary rounded-full" style={{ width: '15.4%' }} />
+                    <div
+                      className="h-full bg-secondary rounded-full transition-all duration-500"
+                      style={{ width: `${progressPercent}%` }}
+                    />
                   </div>
                 </div>
 
                 <div className="flex items-center justify-between font-label-sm text-label-sm text-on-surface-variant px-space-2xs">
                   <span>Day 1</span>
-                  <span className="text-secondary font-semibold">Today · Day {USER_PROFILE.currentDay}</span>
-                  <span>Day 29</span>
+                  <span className="text-secondary font-semibold">
+                    {cycleInsight?.hasCycles ? `Today · Day ${currentDay}` : 'Awaiting first cycle log'}
+                  </span>
+                  <span>Day {cycleLength}</span>
                 </div>
               </div>
 
@@ -178,7 +260,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       strokeLinecap="round"
                       strokeWidth="2.5"
                     />
-                    {/* Progesterone curve highlighting peak */}
                     <path
                       className="text-secondary"
                       d="M 80,45 Q 100,20 120,8 Q 140,15 160,35"
@@ -189,15 +270,15 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     <circle className="fill-surface-container-lowest stroke-secondary" cx="112" cy="11" r="5" strokeWidth="2" />
                   </svg>
                   <span className="font-label-sm text-label-sm text-secondary font-semibold mt-1">
-                    Progesterone Peak
+                    {phaseInfo.curveTitle}
                   </span>
                 </div>
                 <div className="flex flex-col gap-space-2xs text-left">
                   <p className="font-headline-sm text-headline-sm text-on-surface leading-snug">
-                    Restful rhythm encouraged
+                    {phaseInfo.title}
                   </p>
                   <p className="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">
-                    Progesterone levels are naturally elevated. You may feel a desire for calmer routines, earlier bedtimes, and comforting, grounding meals.
+                    {phaseInfo.advice}
                   </p>
                 </div>
               </div>
@@ -217,13 +298,18 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 </span>
               </div>
               <p className="font-headline-sm text-headline-sm text-on-surface font-normal leading-relaxed italic">
-                “Your energy has tended to decrease during the luteal phase in your recent cycles. Consistent sleep and hydration may help ease the transition.”
+                “
+                {insightsAnalytics?.message ||
+                  'As you log cycles, moods, and symptoms, Lunara will highlight recurring patterns across your phases here.'}
+                ”
               </p>
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-space-sm pt-space-xs">
                 <div className="flex flex-wrap items-center gap-space-xs font-label-sm text-label-sm text-on-surface-variant">
-                  <span>Based on 4 logged cycles</span>
+                  <span>Based on {insightsAnalytics?.cyclesAnalyzed ?? 0} logged cycles</span>
                   <span>·</span>
-                  <span className="font-semibold text-secondary">Pattern confidence 86%</span>
+                  <span className="font-semibold text-secondary capitalize">
+                    {insightsAnalytics?.confidence || 'low'} confidence
+                  </span>
                   <span>·</span>
                   <span className="italic">Not medical advice</span>
                 </div>
@@ -274,7 +360,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
               <div className="flex items-center justify-between pt-space-xs text-on-surface-variant border-t border-surface-container/60">
                 <span className="font-body-sm text-body-sm text-on-surface-variant">
-                  Last check-in recorded at 8:45 AM today
+                  {symptoms.length > 0
+                    ? `Last check-in: ${symptoms[0].timeLogged}`
+                    : 'No symptoms logged yet'}
                 </span>
                 <button
                   onClick={onOpenLogSymptoms}
@@ -395,13 +483,17 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               {/* Dialog Preview Bubble */}
               <div className="flex flex-col gap-space-xs bg-surface-container-lowest/80 backdrop-blur-sm p-space-sm rounded-lg text-body-sm text-body-sm shadow-sm z-10">
                 <div className="flex items-start gap-space-2xs">
-                  <span className="font-label-sm text-label-sm font-semibold text-on-surface-variant shrink-0">Elena:</span>
-                  <span className="text-on-surface italic">“I feel a bit sluggish this morning...”</span>
+                  <span className="font-label-sm text-label-sm font-semibold text-on-surface-variant shrink-0">
+                    {userProfile.preferredName}:
+                  </span>
+                  <span className="text-on-surface italic">“How can I support my energy today?”</span>
                 </div>
                 <div className="flex items-start gap-space-2xs pl-space-xs border-l-2 border-secondary/40">
                   <span className="font-label-sm text-label-sm font-semibold text-secondary shrink-0">Lunara:</span>
                   <span className="text-on-surface leading-tight">
-                    “Day 18 is typical for gentle shifts in energy. Let's explore what helps you rest today.”
+                    {cycleInsight?.hasCycles
+                      ? `“On Day ${currentDay} (${phaseInfo.name}), gentle pacing and warm hydration can help steady your mood.”`
+                      : '“Share how you are feeling anytime — I am here to listen and help spot your patterns.”'}
                   </span>
                 </div>
               </div>

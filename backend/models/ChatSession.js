@@ -17,6 +17,14 @@ const chatSessionSchema = new mongoose.Schema(
         content: {
           type: String,
           required: true
+        },
+        insightCallout: {
+          title: String,
+          description: String
+        },
+        createdAt: {
+          type: Date,
+          default: Date.now
         }
       }
     ]

@@ -1,11 +1,17 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { MoodLog } from '../../types';
 
 interface LogMoodModalProps {
   isOpen: boolean;
   onClose: () => void;
   currentMood: MoodLog;
-  onSave: (updatedMood: MoodLog) => void;
+  onSave: (payload: {
+    primaryMood: string;
+    stress: number;
+    anxiety: number;
+    energy: number;
+    notes: string;
+  }) => Promise<void> | void;
 }
 
 export const LogMoodModal: React.FC<LogMoodModalProps> = ({
@@ -19,6 +25,19 @@ export const LogMoodModal: React.FC<LogMoodModalProps> = ({
   const [anxiety, setAnxiety] = useState(currentMood.anxiety);
   const [energy, setEnergy] = useState(currentMood.energy);
   const [notes, setNotes] = useState(currentMood.notes || '');
+  const [isSaving, setIsSaving] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (isOpen) {
+      setPrimaryMood(currentMood.primaryMood);
+      setStress(currentMood.stress);
+      setAnxiety(currentMood.anxiety);
+      setEnergy(currentMood.energy);
+      setNotes(currentMood.notes || '');
+      setError('');
+    }
+  }, [isOpen, currentMood]);
 
   if (!isOpen) return null;
 
@@ -31,17 +50,24 @@ export const LogMoodModal: React.FC<LogMoodModalProps> = ({
     { label: '“Radiant” · Clear Vitality', icon: 'mood' },
   ];
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    onSave({
-      ...currentMood,
-      primaryMood,
-      stress,
-      anxiety,
-      energy,
-      notes,
-    });
-    onClose();
+    setError('');
+    setIsSaving(true);
+    try {
+      await onSave({
+        primaryMood,
+        stress,
+        anxiety,
+        energy,
+        notes,
+      });
+      onClose();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to save mood check-in.');
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   return (
@@ -64,6 +90,11 @@ export const LogMoodModal: React.FC<LogMoodModalProps> = ({
         </div>
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-space-md">
+          {error && (
+            <div className="rounded-xl bg-error-container/70 text-on-error-container px-3 py-2 text-xs font-medium">
+              {error}
+            </div>
+          )}
           {/* Preset Buttons */}
           <div className="flex flex-col gap-1.5">
             <label className="font-label-md text-label-md text-on-surface">Primary Feeling</label>
@@ -162,9 +193,10 @@ export const LogMoodModal: React.FC<LogMoodModalProps> = ({
             </button>
             <button
               type="submit"
-              className="px-space-lg py-2 rounded-full font-label-md text-label-md bg-primary text-on-primary hover:bg-primary-container shadow-sm active:scale-98 transition-all"
+              disabled={isSaving}
+              className="px-space-lg py-2 rounded-full font-label-md text-label-md bg-primary text-on-primary hover:bg-primary-container shadow-sm active:scale-98 transition-all disabled:opacity-60"
             >
-              Save Check-in
+              {isSaving ? 'Saving...' : 'Save Check-in'}
             </button>
           </div>
         </form>

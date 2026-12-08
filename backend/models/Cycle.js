@@ -13,11 +13,20 @@ const cycleSchema = new mongoose.Schema(
     },
     periodEnd: {
       type: Date,
-      required: true
+      default: null
     },
     periodLength: {
       type: Number,
       default: null
+    },
+    flowIntensity: {
+      type: String,
+      enum: ['Spotting', 'Light', 'Medium', 'Regular', 'Heavy'],
+      default: 'Medium'
+    },
+    notes: {
+      type: String,
+      trim: true
     },
     cycleLength: {
       type: Number,

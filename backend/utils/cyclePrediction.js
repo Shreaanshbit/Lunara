@@ -134,8 +134,11 @@ exports.getFertileWindow = ovulationDate => {
   }
 }
 
+exports.toUtcDateOnly = toUtcDateOnly
+exports.daysBetween = daysBetween
+
 exports.getCyclePhase = (periodStart, secondArg, thirdArg, fourthArg) => {
-  const referenceDate = fourthArg ? toUtcDateOnly(fourthArg) : new Date()
+  const referenceDate = fourthArg ? toUtcDateOnly(fourthArg) : toUtcDateOnly(new Date())
   const start = toUtcDateOnly(periodStart)
 
   if (!start || !referenceDate) return 'unknown'
@@ -162,14 +165,65 @@ exports.getCyclePhase = (periodStart, secondArg, thirdArg, fourthArg) => {
   }
 
   if (dayInCycle < 0) return 'upcoming'
-  if (dayInCycle <= 5) return 'menstrual'
+  if (dayInCycle <= 4) return 'menstrual'
   if (referenceDate < ovulationDate) return 'follicular'
   if (referenceDate <= new Date(ovulationDate.getTime() + 1 * MS_PER_DAY)) {
-    return 'ovulation'
+    return 'ovulatory'
   }
   if (referenceDate < predictedNextPeriod) return 'luteal'
 
-  return 'menstrual'
+  return 'luteal'
+}
+
+exports.getPhaseForDate = (cycles, targetDate, fallbackCycleLength = DEFAULT_CYCLE_LENGTH) => {
+  if (!Array.isArray(cycles) || !cycles.length) return 'unknown'
+  const target = toUtcDateOnly(targetDate)
+  if (!target) return 'unknown'
+
+  const sortedDesc = [...cycles]
+    .filter(c => c && c.periodStart)
+    .sort((a, b) => new Date(b.periodStart) - new Date(a.periodStart))
+
+  if (!sortedDesc.length) return 'unknown'
+
+  // Find the latest cycle whose periodStart is on or before targetDate; fallback to earliest recorded cycle.
+  const matchingCycle =
+    sortedDesc.find(c => toUtcDateOnly(c.periodStart) <= target) ||
+    sortedDesc[sortedDesc.length - 1]
+
+  const predictedNext =
+    matchingCycle.predictedNextPeriod ||
+    exports.predictNextPeriod(matchingCycle.periodStart, matchingCycle.cycleLength || fallbackCycleLength)
+  const ovulation =
+    matchingCycle.ovulationDate ||
+    exports.calculateOvulationDate(predictedNext)
+
+  const phase = exports.getCyclePhase(matchingCycle.periodStart, predictedNext, ovulation, target)
+  return phase === 'upcoming' ? 'follicular' : phase
+}
+
+exports.calculateRegularityMetrics = (cycles, fallbackCycleLength = DEFAULT_CYCLE_LENGTH) => {
+  const validLengths = exports.calculateCycleLengths(cycles)
+  const avgCycleLength = exports.calculateAverageCycleLength(validLengths, fallbackCycleLength)
+
+  if (validLengths.length < 2) {
+    return {
+      avgCycleLength,
+      variationDays: 0,
+      regularityScore: cycles && cycles.length ? 92 : 0
+    }
+  }
+
+  const mean = validLengths.reduce((sum, v) => sum + v, 0) / validLengths.length
+  const variance = validLengths.reduce((sum, v) => sum + Math.pow(v - mean, 2), 0) / validLengths.length
+  const stdDev = Math.round(Math.sqrt(variance) * 10) / 10
+  const regularityScore = Math.max(50, Math.min(99, Math.round(100 - stdDev * 3)))
+
+  return {
+    avgCycleLength,
+    variationDays: stdDev,
+    regularityScore
+  }
 }
 
 exports.getPredictionConfidence = cycles => {

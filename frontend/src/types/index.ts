@@ -12,6 +12,19 @@ export type NavPath =
 
 export type CyclePhase = 'menstrual' | 'follicular' | 'ovulatory' | 'luteal';
 
+export interface UserProfile {
+  id: string;
+  name: string;
+  preferredName: string;
+  email: string;
+  cycleLength: number;
+  typicalPeriodDays: number;
+  lutealSpan: number;
+  notificationsEnabled: boolean;
+  biometricsActive: boolean;
+  sleepHours: string;
+}
+
 export interface SymptomLog {
   id: string;
   name: string;
@@ -20,6 +33,8 @@ export interface SymptomLog {
   severityLabel: string;
   timeLogged: string;
   color: string;
+  source?: string;
+  createdAt?: string;
 }
 
 export interface MoodLog {
@@ -32,6 +47,7 @@ export interface MoodLog {
   creativeInception?: number; // 1-10
   somaticTension?: number; // 1-10
   notes?: string;
+  createdAt?: string;
 }
 
 export interface ChatMessage {
@@ -59,7 +75,64 @@ export interface CycleRecord {
   month: string;
   monthNumber: string;
   startDate: string;
+  periodStartIso?: string;
+  periodEndIso?: string | null;
   flowDays: number;
   totalLength: number;
-  flowIntensity: 'Light' | 'Regular' | 'Heavy';
+  flowIntensity: 'Spotting' | 'Light' | 'Medium' | 'Regular' | 'Heavy';
+}
+
+export interface CycleInsightSummary {
+  hasCycles: boolean;
+  currentDay: number;
+  cycleLength: number;
+  periodLength: number;
+  lutealSpan: number;
+  currentPhase: CyclePhase | null;
+  periodStart: string | null;
+  predictedNextPeriod: string | null;
+  nextPeriodInDays: number | null;
+  ovulationDate: string | null;
+  fertileWindow: { start: string | null; end: string | null } | null;
+  confidence: 'low' | 'medium' | 'high';
+  regularityScore: number;
+  variationDays: number;
+}
+
+export interface PhaseAverageMetrics {
+  energy: number | null;
+  stress: number | null;
+  anxiety: number | null;
+  count: number;
+}
+
+export interface PhaseSymptomStat {
+  name: string;
+  count: number;
+  percentage: number;
+}
+
+export interface CycleInsightsAnalytics {
+  hasCycles: boolean;
+  currentPhase: CyclePhase | null;
+  predictedNextPeriod: string | null;
+  commonSymptoms: string[];
+  moodTrend: string | null;
+  confidence: 'low' | 'medium' | 'high';
+  message: string | null;
+  cyclesAnalyzed: number;
+  totalCheckIns: number;
+  avgCycleLength: number;
+  cycleVariation: number;
+  avgLutealDuration: number;
+  recentCycleLengths: number[];
+  phaseAverages: Record<CyclePhase, PhaseAverageMetrics>;
+  phaseSymptoms: Record<CyclePhase, PhaseSymptomStat[]>;
+  dominantSignal: {
+    symptom: string;
+    phase: CyclePhase;
+    count: number;
+    percentage: number;
+    avgEnergyDuringPhase: number | null;
+  } | null;
 }
