@@ -29,7 +29,7 @@ exports.getCycleSymptomInsights = async (req, res, next) => {
         cyclesAnalyzed: 0,
         totalCheckIns: 0,
         avgCycleLength: fallbackCycleLength,
-        cycleVariation: 0,
+        cycleVariation: null,
         avgLutealDuration,
         recentCycleLengths: [],
         phaseAverages: {},
@@ -92,6 +92,12 @@ exports.getCycleSymptomInsights = async (req, res, next) => {
       const phase = getPhaseForDate(cycles, log.date || log.createdAt, avgCycleLength)
       const targetPhase = PHASES.includes(phase) ? phase : 'luteal'
       const bucket = moodBuckets[targetPhase]
+
+      if (typeof log.mood === 'string' && log.mood.trim()) {
+        const mood = log.mood.trim()
+        phaseMap[targetPhase].moods[mood] =
+          (phaseMap[targetPhase].moods[mood] || 0) + 1
+      }
 
       if (typeof log.energyLevel === 'number') {
         bucket.energySum += log.energyLevel

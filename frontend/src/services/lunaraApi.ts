@@ -246,8 +246,8 @@ export async function fetchCycles(): Promise<{
   summary?: {
     avgCycleLength: number;
     avgPeriodLength: number;
-    regularityScore: number;
-    variationDays: number;
+    regularityScore: number | null;
+    variationDays: number | null;
   };
 }> {
   const data = await apiRequest<{ success: boolean; cycles: any[]; summary?: any }>('/cycles');
@@ -297,8 +297,8 @@ export async function fetchCurrentCycleInsight(): Promise<CycleInsightSummary> {
     ovulationDate: data.ovulationDate ?? null,
     fertileWindow: data.fertileWindow ?? null,
     confidence: data.confidence || 'low',
-    regularityScore: typeof data.regularityScore === 'number' ? data.regularityScore : 0,
-    variationDays: typeof data.variationDays === 'number' ? data.variationDays : 0,
+    regularityScore: typeof data.regularityScore === 'number' ? data.regularityScore : null,
+    variationDays: typeof data.variationDays === 'number' ? data.variationDays : null,
   };
 }
 
@@ -323,12 +323,13 @@ export async function fetchChatHistory(): Promise<ChatMessage[]> {
   }));
 }
 
-export async function sendChatMessage(message: string): Promise<{
+export async function sendChatMessage(message: string, includeHealthContext = false): Promise<{
   reply: string;
   phase: string;
   cycleDay: number | null;
   insightCallout?: { title: string; description: string } | null;
   createdLogs: SymptomLog[];
+  createdMoods: MoodLog[];
 }> {
   const data = await apiRequest<{
     success: boolean;
@@ -337,9 +338,10 @@ export async function sendChatMessage(message: string): Promise<{
     cycleDay?: number | null;
     insightCallout?: { title: string; description: string } | null;
     createdLogs?: any[];
+    createdMoods?: any[];
   }>('/chat', {
     method: 'POST',
-    body: JSON.stringify({ message }),
+    body: JSON.stringify({ message, includeHealthContext }),
   });
 
   return {
@@ -348,5 +350,6 @@ export async function sendChatMessage(message: string): Promise<{
     cycleDay: data.cycleDay ?? null,
     insightCallout: data.insightCallout ?? null,
     createdLogs: Array.isArray(data.createdLogs) ? data.createdLogs.map(mapBackendSymptom) : [],
+    createdMoods: Array.isArray(data.createdMoods) ? data.createdMoods.map(mapBackendMood) : [],
   };
 }

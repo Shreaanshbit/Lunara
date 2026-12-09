@@ -1,4 +1,5 @@
 const SymptomLog = require('../models/SymptomLog')
+const MoodLog = require('../models/moodLog')
 const Cycle = require('../models/Cycle')
 const {
   calculateAverageCycleLength,
@@ -31,8 +32,11 @@ exports.getCycleSymptomInsightsInternal = async userId => {
   )
   const confidence = getPredictionConfidence(cycles)
 
-  const logs = await SymptomLog.find({ user: userId })
-  if (!logs.length) {
+  const [symptomLogs, moodLogs] = await Promise.all([
+    SymptomLog.find({ user: userId }),
+    MoodLog.find({ user: userId })
+  ])
+  if (!symptomLogs.length && !moodLogs.length) {
     return {
       currentPhase,
       predictedNextPeriod,
@@ -42,7 +46,7 @@ exports.getCycleSymptomInsightsInternal = async userId => {
 
   const phaseData = { moods: {}, symptoms: {} }
 
-  logs.forEach(log => {
+  symptomLogs.forEach(log => {
     const phase = getPhaseForDate(cycles, log.createdAt, avgCycleLength)
     if (phase !== currentPhase) return
 
@@ -61,6 +65,15 @@ exports.getCycleSymptomInsightsInternal = async userId => {
       phaseData.symptoms[s] =
         (phaseData.symptoms[s] || 0) + 1
     })
+  })
+
+  moodLogs.forEach(log => {
+    if (!log.mood) return
+    const phase = getPhaseForDate(cycles, log.date || log.createdAt, avgCycleLength)
+    if (phase !== currentPhase) return
+
+    phaseData.moods[log.mood] =
+      (phaseData.moods[log.mood] || 0) + 1
   })
 
   const topMood = Object.entries(phaseData.moods)

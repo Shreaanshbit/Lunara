@@ -76,8 +76,8 @@ export const MyCycleView: React.FC<MyCycleViewProps> = ({
   const periodLength = cycleInsight?.periodLength || userProfile.typicalPeriodDays || 5;
   const activePhase = cycleInsight?.currentPhase || 'luteal';
   const phaseCopy = PHASE_COPY[activePhase] || PHASE_COPY.luteal;
-  const regularityScore = cycleInsight?.regularityScore ?? 0;
-  const variationDays = cycleInsight?.variationDays ?? 0;
+  const regularityScore = cycleInsight?.regularityScore ?? null;
+  const variationDays = cycleInsight?.variationDays ?? null;
 
   // Dynamic orbit indicator coordinates on circle r=132 centered at (160,160)
   const angleRad = ((Math.min(currentDay, cycleLength) - 1) / Math.max(1, cycleLength)) * 2 * Math.PI;
@@ -443,7 +443,9 @@ export const MyCycleView: React.FC<MyCycleViewProps> = ({
             <div className="flex flex-col">
               <span className="font-headline-md text-headline-md text-on-surface">{cycleLength} Days</span>
               <span className="font-body-sm text-body-sm text-tertiary font-medium">
-                {cycles.length >= 2 ? `±${variationDays} day variation` : 'Baseline setting'}
+                {cycles.length >= 3 && variationDays !== null
+                  ? `±${variationDays} day variation`
+                  : 'Not enough data for variation'}
               </span>
             </div>
             <div className="flex items-center gap-1 text-on-surface-variant font-label-sm text-label-sm">
@@ -657,7 +659,11 @@ export const MyCycleView: React.FC<MyCycleViewProps> = ({
                     Biological Regularity
                   </span>
                   <h3 className="font-headline-md text-headline-md text-on-surface">
-                    {hasCycles ? `${regularityScore}% Regularity` : 'No Data Yet'}
+                    {cycles.length >= 3 && regularityScore !== null
+                      ? `${regularityScore}% Regularity`
+                      : hasCycles
+                      ? 'More data needed'
+                      : 'No Data Yet'}
                   </h3>
                 </div>
                 <div className="p-space-xs rounded-full bg-secondary-container/40 text-secondary">
@@ -665,14 +671,14 @@ export const MyCycleView: React.FC<MyCycleViewProps> = ({
                 </div>
               </div>
               <p className="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">
-                {cycles.length >= 2
+                {cycles.length >= 3 && variationDays !== null
                   ? `Your cycle variation is ±${variationDays} days across ${cycles.length} logged cycles.`
-                  : 'Log at least two cycle start dates to compute your personal cycle regularity and variation.'}
+                  : 'Log at least three cycle start dates to estimate your cycle regularity and variation.'}
               </p>
               <div className="w-full bg-surface-container h-2 rounded-full overflow-hidden mt-space-2xs">
                 <div
                   className="bg-secondary h-full rounded-full transition-all duration-500"
-                  style={{ width: `${hasCycles ? regularityScore : 0}%` }}
+                  style={{ width: `${hasCycles && regularityScore !== null ? regularityScore : 0}%` }}
                 />
               </div>
             </div>

@@ -95,8 +95,8 @@ export interface CycleInsightSummary {
   ovulationDate: string | null;
   fertileWindow: { start: string | null; end: string | null } | null;
   confidence: 'low' | 'medium' | 'high';
-  regularityScore: number;
-  variationDays: number;
+  regularityScore: number | null;
+  variationDays: number | null;
 }
 
 export interface PhaseAverageMetrics {
@@ -123,7 +123,7 @@ export interface CycleInsightsAnalytics {
   cyclesAnalyzed: number;
   totalCheckIns: number;
   avgCycleLength: number;
-  cycleVariation: number;
+  cycleVariation: number | null;
   avgLutealDuration: number;
   recentCycleLengths: number[];
   phaseAverages: Record<CyclePhase, PhaseAverageMetrics>;

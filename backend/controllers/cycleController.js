@@ -159,8 +159,8 @@ exports.getCurrentCycleInsight = async (req, res, next) => {
         ovulationDate: null,
         fertileWindow: null,
         confidence: 'low',
-        regularityScore: 0,
-        variationDays: 0
+        regularityScore: null,
+        variationDays: null
       })
     }
 

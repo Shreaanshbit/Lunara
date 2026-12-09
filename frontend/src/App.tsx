@@ -299,9 +299,15 @@ export default function App() {
     }
   };
 
-  const handleSymptomsExtracted = (newLogs: SymptomLog[]) => {
-    setSymptoms((prev) => [...newLogs, ...prev]);
-    refreshInsights();
+  const handleChatLogsExtracted = (logs: { symptoms: SymptomLog[]; moods: MoodLog[] }) => {
+    if (logs.symptoms.length > 0) {
+      setSymptoms((prev) => [...logs.symptoms, ...prev]);
+    }
+    if (logs.moods.length > 0) {
+      setMoodLogs((prev) => [...logs.moods, ...prev]);
+      setCurrentMood(logs.moods[0]);
+    }
+    void refreshInsights();
   };
 
   const handleLoginSuccess = (auth: AuthResponse, rememberMe: boolean) => {
@@ -416,7 +422,7 @@ export default function App() {
               userProfile={userProfile}
               cycleInsight={cycleInsight}
               insightsAnalytics={insightsAnalytics}
-              onSymptomsExtracted={handleSymptomsExtracted}
+              onChatLogsExtracted={handleChatLogsExtracted}
             />
           )}
 

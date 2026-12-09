@@ -41,60 +41,65 @@ exports.chatWithLunara = async (req, res, next) => {
       })
     }
 
-    const [cycles, latestMood, recentSymptoms, insight] = await Promise.all([
-      Cycle.find({ user: req.user._id }).sort({ periodStart: -1 }),
-      MoodLog.findOne({ user: req.user._id }).sort({ date: -1, createdAt: -1 }),
-      SymptomLog.find({ user: req.user._id }).sort({ createdAt: -1 }).limit(5),
-      getCycleSymptomInsightsInternal(req.user._id)
-    ])
-
-    const fallbackCycleLength = req.user?.cycleLength || 28
-    const avgCycleLength = calculateAverageCycleLength(
-      calculateCycleLengths(cycles),
-      fallbackCycleLength
-    )
-
+    const includeHealthContext = req.body?.includeHealthContext === true
     let phase = 'unknown'
     let cycleDay = null
-    if (cycles.length) {
-      const latestCycle = cycles[0]
-      const predictedNext =
-        latestCycle.predictedNextPeriod ||
-        predictNextPeriod(latestCycle.periodStart, avgCycleLength)
-      const ovulation =
-        latestCycle.ovulationDate || calculateOvulationDate(predictedNext)
-      phase = getCyclePhase(latestCycle.periodStart, predictedNext, ovulation, new Date())
-      cycleDay = Math.max(1, daysBetween(latestCycle.periodStart, new Date()) + 1)
-    }
-
+    let avgCycleLength = 28
+    let moodContext = ''
+    let symptomContext = ''
     let insightContext = ''
     let insightCallout = null
 
-    if (insight && insight.currentPhase === phase) {
-      const patterns = [
-        ...(insight.topSymptoms || []),
-        insight.topMood
-      ].filter(Boolean)
+    if (includeHealthContext) {
+      const [cycles, latestMood, recentSymptoms, insight] = await Promise.all([
+        Cycle.find({ user: req.user._id }).sort({ periodStart: -1 }),
+        MoodLog.findOne({ user: req.user._id }).sort({ date: -1, createdAt: -1 }),
+        SymptomLog.find({ user: req.user._id }).sort({ createdAt: -1 }).limit(5),
+        getCycleSymptomInsightsInternal(req.user._id)
+      ])
 
-      if (patterns.length) {
-        insightContext = `The user often experiences ${patterns.join(', ')} during the ${phase} phase. Acknowledge this gently if relevant.`
-        insightCallout = {
-          title: 'Cycle Pattern Context',
-          description: `Across your ${phase} phase logs, ${patterns.join(', ')} appeared most frequently.`
+      avgCycleLength = calculateAverageCycleLength(
+        calculateCycleLengths(cycles),
+        req.user?.cycleLength || 28
+      )
+
+      if (cycles.length) {
+        const latestCycle = cycles[0]
+        const predictedNext =
+          latestCycle.predictedNextPeriod ||
+          predictNextPeriod(latestCycle.periodStart, avgCycleLength)
+        const ovulation =
+          latestCycle.ovulationDate || calculateOvulationDate(predictedNext)
+        phase = getCyclePhase(latestCycle.periodStart, predictedNext, ovulation, new Date())
+        cycleDay = Math.max(1, daysBetween(latestCycle.periodStart, new Date()) + 1)
+      }
+
+      moodContext = latestMood
+        ? `${latestMood.mood} (Energy ${latestMood.energyLevel ?? 'n/a'}/10, Stress ${latestMood.stressLevel ?? 'n/a'}/10)`
+        : ''
+
+      const symptomNames = recentSymptoms
+        .flatMap(s => (s.name ? [s.name] : Array.isArray(s.symptoms) ? s.symptoms : []))
+        .filter(Boolean)
+      symptomContext = symptomNames.length ? [...new Set(symptomNames)].join(', ') : ''
+
+      if (insight && insight.currentPhase === phase) {
+        const patterns = [
+          ...(insight.topSymptoms || []),
+          insight.topMood
+        ].filter(Boolean)
+
+        if (patterns.length) {
+          insightContext = `The user often experiences ${patterns.join(', ')} during the ${phase} phase. Acknowledge this gently if relevant.`
+          insightCallout = {
+            title: 'Cycle Pattern Context',
+            description: `Across your ${phase} phase logs, ${patterns.join(', ')} appeared most frequently.`
+          }
         }
       }
     }
 
-    const moodContext = latestMood
-      ? `${latestMood.mood} (Energy ${latestMood.energyLevel ?? 'n/a'}/10, Stress ${latestMood.stressLevel ?? 'n/a'}/10)`
-      : ''
-
-    const symptomNames = recentSymptoms
-      .flatMap(s => (s.name ? [s.name] : Array.isArray(s.symptoms) ? s.symptoms : []))
-      .filter(Boolean)
-    const symptomContext = symptomNames.length ? [...new Set(symptomNames)].join(', ') : ''
-
-    const historySnapshot = [...session.messages]
+    const historySnapshot = includeHealthContext ? [...session.messages] : []
     session.messages.push({ role: 'user', content: message })
 
     const reply = await generateChatResponse({
@@ -117,9 +122,17 @@ exports.chatWithLunara = async (req, res, next) => {
 
     let extracted = null
     let createdLogs = []
+    let createdMoods = []
     try {
       extracted = await extractSymptoms({ message })
-      if (extracted && (extracted.mood || (Array.isArray(extracted.symptoms) && extracted.symptoms.length))) {
+      if (extracted) {
+        const mood =
+          typeof extracted.mood === 'string' && extracted.mood.trim()
+            ? extracted.mood.trim()
+            : null
+        const symptoms = Array.isArray(extracted.symptoms)
+          ? extracted.symptoms.filter(symptom => typeof symptom === 'string' && symptom.trim())
+          : []
         const rawIntensity = Number(extracted.intensity)
         const boundedSeverity = Number.isFinite(rawIntensity)
           ? Math.min(10, Math.max(1, Math.round(rawIntensity <= 5 ? rawIntensity * 2 : rawIntensity)))
@@ -128,26 +141,19 @@ exports.chatWithLunara = async (req, res, next) => {
           ? Math.min(5, Math.max(1, Math.round(rawIntensity > 5 ? rawIntensity / 2 : rawIntensity)))
           : 3
 
-        if (Array.isArray(extracted.symptoms) && extracted.symptoms.length) {
-          for (const symName of extracted.symptoms.slice(0, 3)) {
-            if (typeof symName === 'string' && symName.trim()) {
-              const created = await SymptomLog.create({
-                user: req.user._id,
-                name: symName.trim(),
-                category: 'physical',
-                severity: boundedSeverity,
-                mood: extracted.mood || undefined,
-                intensity: boundedIntensity,
-                source: 'chat'
-              })
-              createdLogs.push(created)
-            }
-          }
-        } else if (extracted.mood) {
+        if (mood) {
+          createdMoods.push(await MoodLog.create({
+            user: req.user._id,
+            mood
+          }))
+        }
+
+        for (const symptom of symptoms.slice(0, 3)) {
           const created = await SymptomLog.create({
             user: req.user._id,
-            mood: extracted.mood,
-            symptoms: [],
+            name: symptom.trim(),
+            category: 'physical',
+            severity: boundedSeverity,
             intensity: boundedIntensity,
             source: 'chat'
           })
@@ -165,7 +171,8 @@ exports.chatWithLunara = async (req, res, next) => {
       cycleDay,
       insightCallout,
       extracted,
-      createdLogs
+      createdLogs,
+      createdMoods
     })
   } catch (err) {
     next(err)

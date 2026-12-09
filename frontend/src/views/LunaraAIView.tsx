@@ -19,7 +19,7 @@ interface LunaraAIViewProps {
   userProfile: UserProfile;
   cycleInsight: CycleInsightSummary | null;
   insightsAnalytics: CycleInsightsAnalytics | null;
-  onSymptomsExtracted?: (newLogs: SymptomLog[]) => void;
+  onChatLogsExtracted?: (logs: { symptoms: SymptomLog[]; moods: MoodLog[] }) => void;
 }
 
 const PHASE_META: Record<string, { label: string; roman: string; summary: string }> = {
@@ -53,11 +53,12 @@ export const LunaraAIView: React.FC<LunaraAIViewProps> = ({
   userProfile,
   cycleInsight,
   insightsAnalytics,
-  onSymptomsExtracted,
+  onChatLogsExtracted,
 }) => {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [isLoadingHistory, setIsLoadingHistory] = useState(true);
   const [inputValue, setInputValue] = useState('');
+  const [includeHealthContext, setIncludeHealthContext] = useState(false);
   const [isTyping, setIsTyping] = useState(false);
   const [error, setError] = useState('');
   const [isListening, setIsListening] = useState(false);
@@ -144,7 +145,7 @@ export const LunaraAIView: React.FC<LunaraAIViewProps> = ({
     setIsTyping(true);
 
     try {
-      const response = await sendChatMessage(text);
+      const response = await sendChatMessage(text, includeHealthContext);
       const newLunaraMsg: ChatMessage = {
         id: `lunara-${Date.now()}`,
         sender: 'lunara',
@@ -153,8 +154,11 @@ export const LunaraAIView: React.FC<LunaraAIViewProps> = ({
         insightCallout: response.insightCallout || undefined,
       };
       setMessages((prev) => [...prev, newLunaraMsg]);
-      if (response.createdLogs.length > 0 && onSymptomsExtracted) {
-        onSymptomsExtracted(response.createdLogs);
+      if (response.createdLogs.length > 0 || response.createdMoods.length > 0) {
+        onChatLogsExtracted?.({
+          symptoms: response.createdLogs,
+          moods: response.createdMoods,
+        });
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to reach Lunara AI right now.');
@@ -480,6 +484,25 @@ export const LunaraAIView: React.FC<LunaraAIViewProps> = ({
                   {error}
                 </div>
               )}
+              <p id="geminiDataDisclosure" className="px-space-xs text-xs text-on-surface-variant">
+                Your message is sent to Google Gemini to generate a reply and may be analyzed for mood or symptom mentions that are saved to your journal. Saved journal details and recent chat messages are shared only while the option below is checked.
+              </p>
+              <label
+                htmlFor="includeHealthContext"
+                className="flex items-start gap-space-xs px-space-xs text-xs text-on-surface-variant cursor-pointer"
+              >
+                <input
+                  id="includeHealthContext"
+                  type="checkbox"
+                  checked={includeHealthContext}
+                  onChange={(e) => setIncludeHealthContext(e.target.checked)}
+                  disabled={isTyping}
+                  className="mt-0.5 accent-primary"
+                />
+                <span>
+                  Include saved cycle, mood, and symptom logs and recent messages from this chat in each reply while checked.
+                </span>
+              </label>
               <form
                 className="flex items-center gap-space-xs"
                 id="chatForm"

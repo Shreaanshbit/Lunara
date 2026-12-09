@@ -55,7 +55,7 @@ export const InsightsView: React.FC<InsightsViewProps> = ({
   const confidence = insightsAnalytics?.confidence || cycleInsight?.confidence || 'low';
   const dominant = insightsAnalytics?.dominantSignal || null;
   const avgCycleLength = insightsAnalytics?.avgCycleLength ?? cycleInsight?.cycleLength ?? 28;
-  const cycleVariation = insightsAnalytics?.cycleVariation ?? cycleInsight?.variationDays ?? 0;
+  const cycleVariation = insightsAnalytics?.cycleVariation ?? cycleInsight?.variationDays ?? null;
   const avgLutealDuration = insightsAnalytics?.avgLutealDuration ?? cycleInsight?.lutealSpan ?? 14;
   const recentLengths = insightsAnalytics?.recentCycleLengths ?? [];
 
@@ -424,13 +424,19 @@ export const InsightsView: React.FC<InsightsViewProps> = ({
                   <div className="flex items-baseline justify-between">
                     <span className="font-body-sm text-body-sm text-on-surface-variant">Cycle Variation</span>
                     <span className="font-headline-sm text-headline-sm text-tertiary font-semibold">
-                      ±{cycleVariation}{' '}
-                      <span className="font-body-sm text-body-sm font-normal text-on-surface-variant">days</span>
+                      {cycleVariation === null ? '—' : `±${cycleVariation}`}{' '}
+                      {cycleVariation !== null && (
+                        <span className="font-body-sm text-body-sm font-normal text-on-surface-variant">days</span>
+                      )}
                     </span>
                   </div>
                   <span className="font-label-sm text-label-sm text-tertiary flex items-center gap-1 font-medium">
                     <span className="material-symbols-outlined text-[14px]">check_circle</span>
-                    {cycleVariation <= 2 ? 'Considered regular' : 'Natural cycle variability'}
+                    {cycleVariation === null
+                      ? 'More cycle data needed'
+                      : cycleVariation <= 2
+                      ? 'Considered regular'
+                      : 'Natural cycle variability'}
                   </span>
                 </div>
                 <div className="flex items-baseline justify-between bg-surface-container-low p-space-sm rounded-lg">

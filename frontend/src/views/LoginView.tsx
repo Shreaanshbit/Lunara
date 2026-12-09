@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { NavPath } from '../types';
 import { AuthNavbar } from '../components/AuthNavbar';
+import { MoonPhases } from '../components/MoonPhases';
 import { login, type AuthResponse } from '../services/authApi';
 
 interface LoginViewProps {
@@ -8,10 +9,12 @@ interface LoginViewProps {
   onLoginSuccess: (auth: AuthResponse, rememberMe: boolean) => void;
 }
 
-export const LoginView: React.FC<LoginViewProps> = ({
-  onNavigate,
-  onLoginSuccess,
-}) => {
+const inputClass =
+  'w-full pl-11 pr-space-md py-3 rounded-lg bg-surface-container-low text-on-surface placeholder:text-on-surface-variant/50 font-body-md text-body-md transition-all duration-200 outline-none focus:bg-surface-container-lowest focus:shadow-[0_0_0_2px_#8e4647]';
+const iconClass =
+  'material-symbols-outlined absolute left-space-sm text-on-surface-variant text-[20px] pointer-events-none';
+
+export const LoginView: React.FC<LoginViewProps> = ({ onNavigate, onLoginSuccess }) => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -34,277 +37,131 @@ export const LoginView: React.FC<LoginViewProps> = ({
     }
   };
 
+  const busy = authStatus === 'verifying' || authStatus === 'success';
+
   return (
-    <div className="bg-surface font-body-md text-body-md text-on-surface antialiased min-h-screen flex flex-col justify-between">
+    <div className="bg-surface font-body-md text-body-md text-on-surface antialiased min-h-screen flex flex-col">
       <AuthNavbar onNavigate={onNavigate} activePage="login" />
 
-      {/* Main Content */}
-      <main className="w-full pt-16 flex-grow flex items-center justify-center px-margin md:px-margin-tablet lg:px-margin-desktop py-space-xl">
-        <div className="flex flex-col w-full">
-          <div className="relative w-full max-w-5xl mx-auto flex flex-col lg:flex-row items-stretch justify-center gap-space-xl my-space-lg">
-            {/* Ambient Glows */}
-            <div className="absolute -top-12 -left-10 w-96 h-96 bg-primary-fixed/20 rounded-full blur-3xl pointer-events-none -z-10" />
-            <div className="absolute -bottom-16 right-0 w-80 h-80 bg-secondary-container/20 rounded-full blur-3xl pointer-events-none -z-10" />
+      <main className="relative flex-grow flex items-center justify-center px-margin pt-24 pb-space-xl overflow-hidden">
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[560px] h-[560px] rounded-full border border-primary/10 pointer-events-none" />
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[860px] h-[860px] rounded-full border border-primary/5 pointer-events-none" />
+        <div className="absolute -top-16 left-1/4 w-96 h-96 bg-primary-fixed/25 rounded-full blur-3xl pointer-events-none -z-0" />
+        <div className="absolute bottom-0 right-1/4 w-80 h-80 bg-secondary-container/20 rounded-full blur-3xl pointer-events-none -z-0" />
 
-            {/* Main Authentication Sanctuary Card (7 of 12) */}
-            <div className="w-full lg:w-7/12 bg-surface-container-lowest rounded-xl shadow-[0_12px_36px_-4px_rgba(45,41,38,0.06),0_2px_8px_rgba(45,41,38,0.03)] p-space-lg md:p-space-2xl flex flex-col justify-between relative overflow-hidden border border-surface-container">
-              <div>
-                {/* Top Status & Emblem */}
-                <div className="flex items-center justify-between mb-space-lg">
-                  <div className="flex items-center gap-space-xs">
-                    <div className="w-10 h-10 rounded-full bg-surface-container-low flex items-center justify-center p-space-2xs shadow-sm">
-                      <svg className="w-full h-full text-primary" fill="none" viewBox="0 0 100 100">
-                        <circle cx="50" cy="50" r="44" stroke="currentColor" strokeDasharray="4 4" strokeOpacity="0.25" strokeWidth="2" />
-                        <path d="M50 14C30.1177 14 14 30.1177 14 50C14 69.8823 30.1177 86 50 86C40 76 34 64 34 50C34 36 40 24 50 14Z" fill="url(#lunaraLoginGrad)" />
-                        <circle cx="58" cy="50" fill="#8e4647" r="4.5" />
-                        <circle cx="68" cy="38" fill="#675491" r="2.5" />
-                        <defs>
-                          <linearGradient id="lunaraLoginGrad" x1="14" x2="50" y1="14" y2="86" gradientUnits="userSpaceOnUse">
-                            <stop stopColor="#8e4647" />
-                            <stop offset="1" stopColor="#675491" />
-                          </linearGradient>
-                        </defs>
-                      </svg>
-                    </div>
-                    <span className="font-headline-sm text-headline-sm text-on-surface tracking-tight">Lunara</span>
-                  </div>
-
-                  <div className="inline-flex items-center gap-space-2xs bg-surface-container px-space-xs py-space-2xs rounded-full">
-                    <span className="w-1.5 h-1.5 rounded-full bg-tertiary" />
-                    <span className="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">
-                      Secure sign-in
-                    </span>
-                  </div>
-                </div>
-
-                {/* Typography Heading Block */}
-                <div className="mb-space-xl">
-                  <h1 className="font-headline-lg text-headline-lg text-on-surface mb-space-2xs tracking-tight">
-                    Welcome back to your sanctuary
-                  </h1>
-                  <p className="font-body-md text-body-md text-on-surface-variant">
-                    Sign in to access your cycle rhythms, somatic logs, and private AI companion.
-                  </p>
-                </div>
-
-                {/* Sign-In Form */}
-                <form className="space-y-space-md" onSubmit={handleLogin}>
-                  {/* Email Field */}
-                  <div className="space-y-space-2xs">
-                    <label className="block font-label-md text-label-md text-on-surface" htmlFor="sanctuaryEmail">
-                      Account Email
-                    </label>
-                    <div className="relative flex items-center">
-                      <span className="material-symbols-outlined absolute left-space-sm text-on-surface-variant text-[20px] pointer-events-none">
-                        alternate_email
-                      </span>
-                      <input
-                        autoComplete="email"
-                        className="w-full pl-11 pr-space-md py-3 rounded-lg bg-surface-container-low text-on-surface placeholder:text-on-surface-variant/50 font-body-md text-body-md transition-all duration-200 outline-none focus:bg-surface-container-lowest focus:shadow-[0_0_0_2px_#8e4647]"
-                        id="sanctuaryEmail"
-                        name="email"
-                        placeholder="name@example.com"
-                        required
-                        type="email"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                      />
-                    </div>
-                  </div>
-
-                  {/* Password Field */}
-                  <div className="space-y-space-2xs">
-                    <label className="block font-label-md text-label-md text-on-surface" htmlFor="sanctuaryPassword">
-                      Password
-                    </label>
-                    <div className="relative flex items-center">
-                      <span className="material-symbols-outlined absolute left-space-sm text-on-surface-variant text-[20px] pointer-events-none">
-                        key
-                      </span>
-                      <input
-                        autoComplete="current-password"
-                        className="w-full pl-11 pr-11 py-3 rounded-lg bg-surface-container-low text-on-surface placeholder:text-on-surface-variant/50 font-body-md text-body-md transition-all duration-200 outline-none focus:bg-surface-container-lowest focus:shadow-[0_0_0_2px_#8e4647]"
-                        id="sanctuaryPassword"
-                        name="password"
-                        placeholder="••••••••••••"
-                        required
-                        type={showPassword ? 'text' : 'password'}
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                      />
-                      <button
-                        aria-label="Toggle password visibility"
-                        className="absolute right-space-sm text-on-surface-variant hover:text-on-surface transition-colors p-space-2xs flex items-center justify-center rounded cursor-pointer"
-                        type="button"
-                        onClick={() => setShowPassword(!showPassword)}
-                      >
-                        <span className="material-symbols-outlined text-[20px]">
-                          {showPassword ? 'visibility_off' : 'visibility'}
-                        </span>
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Meta & Persistence Row */}
-                  <div className="flex items-center justify-between pt-space-2xs">
-                    <label className="flex items-center gap-space-xs cursor-pointer select-none">
-                      <input
-                        className="w-4 h-4 rounded text-primary focus:ring-0 focus:ring-offset-0 bg-surface-container-highest cursor-pointer accent-primary"
-                        id="rememberDevice"
-                        name="rememberDevice"
-                        type="checkbox"
-                        checked={rememberMe}
-                        onChange={(e) => setRememberMe(e.target.checked)}
-                      />
-                      <span className="font-body-sm text-body-sm text-on-surface-variant">Remember me</span>
-                    </label>
-                  </div>
-
-                  {error && (
-                    <p className="rounded-lg bg-error-container px-space-sm py-space-xs text-error font-body-sm" role="alert">
-                      {error}
-                    </p>
-                  )}
-
-                  {/* Primary Submit Action */}
-                  <div className="pt-space-xs">
-                    <button
-                      className={`w-full py-3.5 px-space-lg rounded-xl font-label-lg text-label-lg flex items-center justify-center gap-space-xs shadow-md transition-all duration-200 cursor-pointer active:scale-[0.99] ${
-                        authStatus === 'success'
-                          ? 'bg-tertiary text-on-tertiary'
-                          : 'bg-primary hover:bg-primary-container text-on-primary'
-                      }`}
-                      type="submit"
-                      disabled={authStatus === 'verifying' || authStatus === 'success'}
-                    >
-                      <span className={`material-symbols-outlined text-[18px] ${authStatus === 'verifying' ? 'animate-spin' : ''}`}>
-                        {authStatus === 'verifying' ? 'sync' : authStatus === 'success' ? 'check' : 'lock'}
-                      </span>
-                      <span>
-                        {authStatus === 'verifying'
-                          ? 'Signing in...'
-                          : authStatus === 'success'
-                          ? 'Welcome Home'
-                          : 'Sign In to Lunara'}
-                      </span>
-                    </button>
-                  </div>
-                </form>
-
-              </div>
-
-              {/* Footer Micro-Trust Indicators */}
-              <div className="mt-space-xl pt-space-md border-t-0 bg-surface-container-low/60 -mx-space-lg md:-mx-space-2xl -mb-space-lg md:-mb-space-2xl p-space-md flex flex-col sm:flex-row items-center justify-between gap-space-xs text-center sm:text-left">
-                <div className="flex items-center gap-space-xs text-on-surface-variant font-label-sm text-label-sm">
-                  <span className="material-symbols-outlined text-tertiary text-[18px]">calendar_month</span>
-                  <span>Cycle, mood, and symptom tracking in one place.</span>
-                </div>
-                <div className="font-body-sm text-body-sm text-on-surface-variant">
-                  New here?{' '}
-                  <button
-                    onClick={() => onNavigate('signup')}
-                    className="text-primary font-label-md text-label-md hover:underline font-semibold ml-space-2xs cursor-pointer"
-                  >
-                    Create sanctuary account
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            {/* Editorial Rhythm & Intimate Sanctuary Companion Panel (5 of 12) */}
-            <div className="w-full lg:w-5/12 flex flex-col justify-between gap-space-md">
-              {/* Upper Context Card: Daily Somatic Phase */}
-              <div className="bg-surface-container-low rounded-xl p-space-lg md:p-space-xl flex flex-col justify-between relative overflow-hidden shadow-sm">
-                <div className="absolute -right-8 -top-8 w-40 h-40 rounded-full bg-secondary-fixed/30 blur-2xl pointer-events-none" />
-                <div>
-                  <div className="flex items-center justify-between mb-space-md">
-                    <span className="font-label-sm text-label-sm tracking-widest uppercase text-secondary">
-                      Cycle awareness
-                    </span>
-                    <span className="font-label-sm text-label-sm px-space-xs py-space-2xs rounded-full bg-secondary-fixed text-on-secondary-fixed font-semibold">
-                      Your journal, your pace
-                    </span>
-                  </div>
-                  <h2 className="font-headline-md text-headline-md text-on-surface mb-space-xs">
-                    Keep your cycle notes together.
-                  </h2>
-                  <p className="font-body-md text-body-md text-on-surface-variant">
-                    Record cycle dates and personal notes, then review them whenever you need.
-                  </p>
-                </div>
-                <div className="mt-space-lg pt-space-sm flex items-center gap-space-md">
-                  <div className="flex -space-x-2 overflow-hidden">
-                    <div className="w-7 h-7 rounded-full bg-primary-fixed flex items-center justify-center text-primary font-label-sm text-label-sm">
-                      <span className="material-symbols-outlined text-[14px]">spa</span>
-                    </div>
-                    <div className="w-7 h-7 rounded-full bg-secondary-container flex items-center justify-center text-secondary font-label-sm text-label-sm">
-                      <span className="material-symbols-outlined text-[14px]">bedtime</span>
-                    </div>
-                    <div className="w-7 h-7 rounded-full bg-tertiary-fixed flex items-center justify-center text-tertiary font-label-sm text-label-sm">
-                      <span className="material-symbols-outlined text-[14px]">water_drop</span>
-                    </div>
-                  </div>
-                  <span className="font-label-sm text-label-sm text-on-surface-variant font-medium">
-                    Add notes whenever you are ready
-                  </span>
-                </div>
-              </div>
-
-              {/* Lower Mood & Ceramic Artistry Snapshot */}
-              <div className="bg-surface-container-highest rounded-xl p-space-lg relative overflow-hidden shadow-sm flex flex-col justify-between">
-                <div className="relative z-10">
-                  <div className="flex items-center gap-space-xs text-primary mb-space-xs">
-                    <span className="material-symbols-outlined text-[20px]">shield_person</span>
-                    <span className="font-label-md text-label-md uppercase tracking-wider font-semibold">
-                      Your journal
-                    </span>
-                  </div>
-                  <p className="font-headline-sm text-headline-sm text-on-surface leading-snug mb-space-2xs">
-                    A calmer space to notice patterns.
-                  </p>
-                  <p className="font-body-sm text-body-sm text-on-surface-variant">
-                    Record cycle dates, moods, and symptoms. Review your entries over time from your account.
-                  </p>
-                </div>
-
-                {/* Gentle Visual Metric Ring */}
-                <div className="mt-space-md flex items-center justify-between bg-surface-container-lowest/80 backdrop-blur rounded-lg p-space-sm">
-                  <div className="flex items-center gap-space-xs">
-                    <span className="material-symbols-outlined text-secondary text-[22px]">account_circle</span>
-                    <div>
-                    <div className="font-label-md text-label-md text-on-surface font-bold">Account access</div>
-                      <div className="font-body-sm text-body-sm text-on-surface-variant text-xs">
-                      Sign in with your email and password
-                      </div>
-                    </div>
-                  </div>
-                  <span className="font-label-sm text-label-sm font-semibold text-tertiary">Lunara</span>
-                </div>
-              </div>
-            </div>
+        <div className="relative z-10 w-full max-w-md flex flex-col items-center gap-space-lg">
+          <div className="w-full bg-surface-container-lowest rounded-xl border border-surface-container shadow-[0_12px_36px_-4px_rgba(45,41,38,0.06),0_2px_8px_rgba(45,41,38,0.03)] p-space-lg md:p-space-xl">
+          <div className="mb-space-lg text-center">
+            <img src="/lunara-logo.png" alt="" className="h-16 w-auto mx-auto mb-space-sm" />
+            <h1 className="font-headline-lg text-headline-lg text-on-surface tracking-tight mb-space-2xs">
+              Welcome back
+            </h1>
+            <p className="font-body-md text-body-md text-on-surface-variant">
+              Log in to continue your journal.
+            </p>
           </div>
+
+          <form className="space-y-space-md" onSubmit={handleLogin}>
+            <div className="space-y-space-2xs">
+              <label className="block font-label-md text-label-md text-on-surface" htmlFor="loginEmail">
+                Email
+              </label>
+              <div className="relative flex items-center">
+                <span className={iconClass}>mail</span>
+                <input
+                  autoComplete="email"
+                  className={inputClass}
+                  id="loginEmail"
+                  name="email"
+                  placeholder="name@example.com"
+                  required
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                />
+              </div>
+            </div>
+
+            <div className="space-y-space-2xs">
+              <label className="block font-label-md text-label-md text-on-surface" htmlFor="loginPassword">
+                Password
+              </label>
+              <div className="relative flex items-center">
+                <span className={iconClass}>lock</span>
+                <input
+                  autoComplete="current-password"
+                  className={`${inputClass} pr-11`}
+                  id="loginPassword"
+                  name="password"
+                  placeholder="Your password"
+                  required
+                  type={showPassword ? 'text' : 'password'}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                />
+                <button
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  className="absolute right-space-sm text-on-surface-variant hover:text-on-surface transition-colors p-space-2xs flex items-center justify-center rounded cursor-pointer"
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                >
+                  <span className="material-symbols-outlined text-[20px]">
+                    {showPassword ? 'visibility_off' : 'visibility'}
+                  </span>
+                </button>
+              </div>
+            </div>
+
+            <label className="flex items-center gap-space-xs cursor-pointer select-none w-fit">
+              <input
+                className="w-4 h-4 rounded cursor-pointer accent-primary"
+                id="rememberDevice"
+                name="rememberDevice"
+                type="checkbox"
+                checked={rememberMe}
+                onChange={(e) => setRememberMe(e.target.checked)}
+              />
+              <span className="font-body-sm text-body-sm text-on-surface-variant">Remember me</span>
+            </label>
+
+            {error && (
+              <p className="rounded-lg bg-error-container px-space-sm py-space-xs text-error font-body-sm" role="alert">
+                {error}
+              </p>
+            )}
+
+            <button
+              className={`w-full py-3.5 px-space-lg rounded-full font-label-lg text-label-lg flex items-center justify-center gap-space-xs transition-all duration-200 cursor-pointer active:scale-[0.99] disabled:cursor-default ${
+                authStatus === 'success'
+                  ? 'bg-tertiary text-on-tertiary'
+                  : 'bg-primary hover:bg-primary-container text-on-primary'
+              }`}
+              type="submit"
+              disabled={busy}
+            >
+              {authStatus === 'verifying' && (
+                <span className="material-symbols-outlined text-[18px] animate-spin">sync</span>
+              )}
+              <span>
+                {authStatus === 'verifying' ? 'Logging in...' : authStatus === 'success' ? 'Welcome back' : 'Log in'}
+              </span>
+            </button>
+          </form>
+
+          <p className="mt-space-lg text-center font-body-sm text-body-sm text-on-surface-variant">
+            New to Lunara?{' '}
+            <button
+              type="button"
+              onClick={() => onNavigate('signup')}
+              className="text-primary font-label-md text-label-md font-semibold hover:underline cursor-pointer"
+            >
+              Create an account
+            </button>
+          </p>
+          </div>
+          <MoonPhases />
         </div>
       </main>
-
-      {/* Footer */}
-      <footer className="w-full bg-surface-container-low/70 py-space-lg border-t border-surface-container">
-        <div className="max-w-7xl mx-auto px-margin md:px-margin-tablet lg:px-margin-desktop flex flex-col md:flex-row items-center justify-between gap-space-md">
-          <div className="flex items-center gap-space-xs text-on-surface-variant">
-            <span className="material-symbols-outlined text-tertiary text-[18px]">verified_user</span>
-            <span className="font-body-sm text-body-sm text-on-surface-variant">
-              Lunara cycle and wellbeing journal
-            </span>
-          </div>
-          <nav className="flex items-center gap-space-lg">
-            <span className="font-label-md text-label-md text-on-surface-variant">Terms of Service</span>
-            <span className="font-label-md text-label-md text-on-surface-variant">Health Privacy Notice</span>
-            <span className="font-label-md text-label-md text-on-surface-variant">Contact Care Team</span>
-          </nav>
-          <div className="font-body-sm text-body-sm text-on-surface-variant">
-            © 2024 Lunara Health Inc. All rights reserved.
-          </div>
-        </div>
-      </footer>
     </div>
   );
 };

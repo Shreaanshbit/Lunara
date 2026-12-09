@@ -53,9 +53,7 @@ exports.calculateCycleLength = (currentPeriodStart, previousPeriodStart) => {
 }
 
 exports.calculateCycleLengths = (cycles, currentPeriodStart) => {
-  if (!Array.isArray(cycles) || !cycles.length) {
-    return currentPeriodStart ? [DEFAULT_CYCLE_LENGTH] : []
-  }
+  if (!Array.isArray(cycles) || !cycles.length) return []
 
   const sorted = [...cycles]
     .filter(cycle => cycle && cycle.periodStart)
@@ -76,7 +74,7 @@ exports.calculateCycleLengths = (cycles, currentPeriodStart) => {
     }
   }
 
-  return validLengths.length ? validLengths : [DEFAULT_CYCLE_LENGTH]
+  return validLengths
 }
 
 exports.calculateAverageCycle = cycles => {
@@ -209,8 +207,8 @@ exports.calculateRegularityMetrics = (cycles, fallbackCycleLength = DEFAULT_CYCL
   if (validLengths.length < 2) {
     return {
       avgCycleLength,
-      variationDays: 0,
-      regularityScore: cycles && cycles.length ? 92 : 0
+      variationDays: null,
+      regularityScore: null
     }
   }
 
