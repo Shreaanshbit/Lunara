@@ -4,11 +4,20 @@ import type { CycleRecord } from '../../types';
 interface PeriodStartedModalProps {
   isOpen: boolean;
   onClose: () => void;
+  cycleToEdit: CycleRecord | null;
   onPeriodStarted: (payload: {
     periodStart: string;
-    periodEnd?: string;
+    periodEnd?: string | null;
     flowIntensity: CycleRecord['flowIntensity'];
   }) => Promise<void> | void;
+  onEditCycle: (
+    id: string,
+    payload: {
+      periodStart: string;
+      periodEnd?: string | null;
+      flowIntensity: CycleRecord['flowIntensity'];
+    }
+  ) => Promise<void> | void;
 }
 
 const getTodayIso = () => {
@@ -19,24 +28,34 @@ const getTodayIso = () => {
   return `${year}-${month}-${day}`;
 };
 
+const toDateInput = (iso?: string | null) => {
+  if (!iso) return '';
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '';
+  return date.toISOString().slice(0, 10);
+};
+
 export const PeriodStartedModal: React.FC<PeriodStartedModalProps> = ({
   isOpen,
   onClose,
+  cycleToEdit,
   onPeriodStarted,
+  onEditCycle,
 }) => {
   const [date, setDate] = useState(getTodayIso());
   const [endDate, setEndDate] = useState('');
-  const [flow, setFlow] = useState<'Spotting' | 'Light' | 'Medium' | 'Heavy'>('Medium');
+  const [flow, setFlow] = useState<CycleRecord['flowIntensity']>('Medium');
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
     if (isOpen) {
-      setDate(getTodayIso());
-      setEndDate('');
+      setDate(cycleToEdit ? toDateInput(cycleToEdit.periodStartIso) : getTodayIso());
+      setEndDate(cycleToEdit ? toDateInput(cycleToEdit.periodEndIso) : '');
+      setFlow(cycleToEdit?.flowIntensity || 'Medium');
       setError('');
     }
-  }, [isOpen]);
+  }, [isOpen, cycleToEdit]);
 
   if (!isOpen) return null;
 
@@ -45,11 +64,16 @@ export const PeriodStartedModal: React.FC<PeriodStartedModalProps> = ({
     setError('');
     setIsSaving(true);
     try {
-      await onPeriodStarted({
+      const payload = {
         periodStart: date,
-        periodEnd: endDate || undefined,
+        periodEnd: endDate || null,
         flowIntensity: flow,
-      });
+      };
+      if (cycleToEdit) {
+        await onEditCycle(cycleToEdit.id, payload);
+      } else {
+        await onPeriodStarted(payload);
+      }
       onClose();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to save cycle record.');
@@ -67,7 +91,9 @@ export const PeriodStartedModal: React.FC<PeriodStartedModalProps> = ({
         <div className="flex items-center justify-between border-b border-surface-container pb-space-xs">
           <div className="flex items-center gap-space-xs">
             <span className="material-symbols-outlined text-primary text-[22px]">water_drop</span>
-            <h3 className="font-headline-sm text-headline-sm text-on-surface">Period Started</h3>
+            <h3 className="font-headline-sm text-headline-sm text-on-surface">
+              {cycleToEdit ? 'Edit Cycle Log' : 'Period Started'}
+            </h3>
           </div>
           <button 
             onClick={onClose} 
@@ -79,7 +105,9 @@ export const PeriodStartedModal: React.FC<PeriodStartedModalProps> = ({
         </div>
 
         <p className="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">
-          Logging the first day sets your cycle timeline to Day 1 (Menstrual Phase) and updates your cycle predictions.
+          {cycleToEdit
+            ? 'Update this cycle’s dates or flow intensity. Your cycle timeline and predictions will be recalculated.'
+            : 'Logging the first day sets your cycle timeline to Day 1 (Menstrual Phase) and updates your cycle predictions.'}
         </p>
 
         {error && (
@@ -116,9 +144,11 @@ export const PeriodStartedModal: React.FC<PeriodStartedModalProps> = ({
           </div>
 
           <div className="flex flex-col gap-1">
-            <label className="font-label-md text-label-md text-on-surface">Initial Flow Intensity</label>
-            <div className="grid grid-cols-4 gap-1.5">
-              {(['Spotting', 'Light', 'Medium', 'Heavy'] as const).map((level) => (
+            <label className="font-label-md text-label-md text-on-surface">
+              {cycleToEdit ? 'Flow Intensity' : 'Initial Flow Intensity'}
+            </label>
+            <div className="grid grid-cols-5 gap-1.5">
+              {(['Spotting', 'Light', 'Medium', 'Regular', 'Heavy'] as const).map((level) => (
                 <button
                   key={level}
                   type="button"
@@ -149,7 +179,7 @@ export const PeriodStartedModal: React.FC<PeriodStartedModalProps> = ({
               disabled={isSaving}
               className="px-space-lg py-2 rounded-full font-label-md text-label-md bg-primary text-on-primary hover:bg-primary-container shadow-sm active:scale-98 transition-all disabled:opacity-60"
             >
-              {isSaving ? 'Saving...' : 'Log Period Start'}
+              {isSaving ? 'Saving...' : cycleToEdit ? 'Save Changes' : 'Log Period Start'}
             </button>
           </div>
         </form>

@@ -6,7 +6,7 @@ import {
   CycleRecord,
   NavPath,
 } from '../types';
-import { IMAGES } from '../data/mockData';
+import { SITE_ASSETS } from '../data/siteAssets';
 
 interface InsightsViewProps {
   onNavigate: (path: NavPath) => void;
@@ -492,7 +492,7 @@ export const InsightsView: React.FC<InsightsViewProps> = ({
                 <img
                   className="w-full h-full object-cover"
                   alt="Herbal chamomile tea in soft sunlight"
-                  src={IMAGES.insightsHerbalRest}
+                  src={SITE_ASSETS.insightsHerbalRest}
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-inverse-surface/60 via-transparent to-transparent" />
                 <div className="absolute bottom-2.5 left-3 right-3 text-inverse-on-surface font-label-sm text-label-sm">

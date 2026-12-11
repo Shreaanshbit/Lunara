@@ -4,6 +4,7 @@ const {
   addCycle,
   getCycles,
   deleteCycle,
+  updateCycle,
   getCurrentCycleInsight,
   getCurrentCyclePhase
 } = require('../controllers/cycleController')
@@ -15,6 +16,7 @@ router.use(authMiddleware)
 router.post('/', addCycle)
 router.get('/', getCycles)
 router.delete('/:id', deleteCycle)
+router.put('/:id', updateCycle)
 router.get('/phase/current', getCurrentCyclePhase)
 router.get('/insight/current', getCurrentCycleInsight)
 

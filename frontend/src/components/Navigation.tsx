@@ -4,14 +4,12 @@ import { CycleInsightSummary, NavPath } from '../types';
 interface NavigationProps {
   currentPath: NavPath;
   onNavigate: (path: NavPath) => void;
-  onOpenDownload?: () => void;
   cycleInsight: CycleInsightSummary | null;
 }
 
 export const Navigation: React.FC<NavigationProps> = ({
   currentPath,
   onNavigate,
-  onOpenDownload,
 }) => {
   const navItems = [
     { id: 'dashboard' as NavPath, label: 'Dashboard', icon: 'home' },
@@ -70,20 +68,8 @@ export const Navigation: React.FC<NavigationProps> = ({
           </nav>
         </div>
 
-        {/* Sidebar Footer Info */}
+        {/* Sidebar Footer */}
         <div className="flex flex-col gap-space-sm">
-          {/* Download & Install App */}
-          {onOpenDownload && (
-            <button
-              onClick={onOpenDownload}
-              className="flex items-center gap-2 px-space-sm py-2 rounded-xl bg-primary/10 hover:bg-primary/20 text-primary transition-all text-left font-label-sm text-label-sm font-semibold border border-primary/20 cursor-pointer"
-            >
-              <span className="material-symbols-outlined text-[18px]">download_for_offline</span>
-              <span>Download / Install App</span>
-            </button>
-          )}
-
-          {/* Quick link to Landing / Marketing */}
           <button
             onClick={() => onNavigate('landing')}
             className="flex items-center gap-1.5 px-space-xs py-1 text-on-surface-variant hover:text-primary transition-colors text-left font-label-sm text-label-sm"

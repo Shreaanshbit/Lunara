@@ -116,7 +116,7 @@ const getSeverityLabel = (val: number): string => {
 const mapBackendMood = (doc: any): MoodLog => ({
   id: String(doc._id ?? doc.id ?? `m-${Date.now()}`),
   date: formatDateLabel(doc.date || doc.createdAt),
-  primaryMood: String(doc.mood || '“Okay” · Calm Serenity'),
+  primaryMood: String(doc.mood || ''),
   stress: typeof doc.stressLevel === 'number' ? doc.stressLevel : 4,
   anxiety: typeof doc.anxietyLevel === 'number' ? doc.anxietyLevel : 3,
   energy: typeof doc.energyLevel === 'number' ? doc.energyLevel : 5,
@@ -216,6 +216,12 @@ export async function createMoodLog(payload: {
   return mapBackendMood(data.log);
 }
 
+export async function deleteMoodLog(id: string): Promise<void> {
+  await apiRequest<{ success: boolean }>(`/mood/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  });
+}
+
 // Symptoms API
 export async function fetchSymptomLogs(): Promise<SymptomLog[]> {
   const data = await apiRequest<{ success: boolean; logs: any[] }>('/symptoms');
@@ -259,7 +265,7 @@ export async function fetchCycles(): Promise<{
 
 export async function createCycle(payload: {
   periodStart: string;
-  periodEnd?: string;
+  periodEnd?: string | null;
   flowIntensity?: CycleRecord['flowIntensity'];
   notes?: string;
 }): Promise<CycleRecord> {
@@ -274,6 +280,22 @@ export async function deleteCycle(id: string): Promise<void> {
   await apiRequest<{ success: boolean }>(`/cycles/${encodeURIComponent(id)}`, {
     method: 'DELETE',
   });
+}
+
+export async function updateCycle(
+  id: string,
+  payload: {
+    periodStart: string;
+    periodEnd?: string | null;
+    flowIntensity?: CycleRecord['flowIntensity'];
+    notes?: string;
+  }
+): Promise<CycleRecord> {
+  const data = await apiRequest<{ success: boolean; cycle: any }>(`/cycles/${encodeURIComponent(id)}`, {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  });
+  return mapBackendCycle(data.cycle);
 }
 
 export async function fetchCurrentCycleInsight(): Promise<CycleInsightSummary> {

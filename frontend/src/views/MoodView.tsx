@@ -3,7 +3,7 @@ import { CycleInsightSummary, MoodLog, NavPath } from '../types';
 
 interface MoodViewProps {
   onNavigate: (path: NavPath) => void;
-  currentMood: MoodLog;
+  currentMood: MoodLog | null;
   moodLogs: MoodLog[];
   cycleInsight: CycleInsightSummary | null;
   onSaveMood: (payload: {
@@ -15,6 +15,7 @@ interface MoodViewProps {
     somaticTension?: number;
     notes?: string;
   }) => Promise<void> | void;
+  onDeleteMood: (id: string) => Promise<void> | void;
 }
 
 export const MoodView: React.FC<MoodViewProps> = ({
@@ -23,22 +24,23 @@ export const MoodView: React.FC<MoodViewProps> = ({
   moodLogs,
   cycleInsight,
   onSaveMood,
+  onDeleteMood,
 }) => {
-  const [neuroEnergy, setNeuroEnergy] = useState((currentMood.energy ?? 5) * 10);
-  const [somaticTension, setSomaticTension] = useState((currentMood.somaticTension ?? currentMood.stress ?? 4) * 10);
-  const [creativeInception, setCreativeInception] = useState((currentMood.creativeInception ?? 7) * 10);
-  const [selectedFeeling, setSelectedFeeling] = useState(currentMood.primaryMood);
-  const [reflection, setReflection] = useState(currentMood.notes || '');
+  const [neuroEnergy, setNeuroEnergy] = useState((currentMood?.energy ?? 0) * 10);
+  const [somaticTension, setSomaticTension] = useState((currentMood?.somaticTension ?? currentMood?.stress ?? 0) * 10);
+  const [creativeInception, setCreativeInception] = useState((currentMood?.creativeInception ?? 0) * 10);
+  const [selectedFeeling, setSelectedFeeling] = useState(currentMood?.primaryMood || '');
+  const [reflection, setReflection] = useState(currentMood?.notes || '');
   const [isSaving, setIsSaving] = useState(false);
   const [savedSuccess, setSavedSuccess] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
-    setNeuroEnergy((currentMood.energy ?? 5) * 10);
-    setSomaticTension((currentMood.somaticTension ?? currentMood.stress ?? 4) * 10);
-    setCreativeInception((currentMood.creativeInception ?? 7) * 10);
-    setSelectedFeeling(currentMood.primaryMood);
-    setReflection(currentMood.notes || '');
+    setNeuroEnergy((currentMood?.energy ?? 0) * 10);
+    setSomaticTension((currentMood?.somaticTension ?? currentMood?.stress ?? 0) * 10);
+    setCreativeInception((currentMood?.creativeInception ?? 0) * 10);
+    setSelectedFeeling(currentMood?.primaryMood || '');
+    setReflection(currentMood?.notes || '');
   }, [currentMood]);
 
   const feelings = [
@@ -59,7 +61,7 @@ export const MoodView: React.FC<MoodViewProps> = ({
         primaryMood: selectedFeeling,
         energy: Math.round(neuroEnergy / 10),
         stress: tensionScore,
-        anxiety: currentMood.anxiety ?? tensionScore,
+        anxiety: currentMood?.anxiety ?? tensionScore,
         somaticTension: tensionScore,
         creativeInception: Math.round(creativeInception / 10),
         notes: reflection,
@@ -70,6 +72,15 @@ export const MoodView: React.FC<MoodViewProps> = ({
       setError(err instanceof Error ? err.message : 'Unable to save mood check-in.');
     } finally {
       setIsSaving(false);
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    setError('');
+    try {
+      await onDeleteMood(id);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to delete mood check-in.');
     }
   };
 
@@ -269,9 +280,19 @@ export const MoodView: React.FC<MoodViewProps> = ({
                         <span className="font-semibold text-on-surface">{log.primaryMood}</span>
                         <span className="text-on-surface-variant">{log.date}</span>
                       </div>
-                      <span className="text-secondary font-medium">
-                        Energy {log.energy}/10 · Stress {log.stress}/10
-                      </span>
+                      <div className="flex items-center gap-2">
+                        <span className="text-secondary font-medium">
+                          Energy {log.energy}/10 · Stress {log.stress}/10
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => void handleDelete(log.id)}
+                          title="Delete mood check-in"
+                          className="p-1 rounded-full text-on-surface-variant hover:text-error hover:bg-surface-container-highest transition-colors cursor-pointer"
+                        >
+                          <span className="material-symbols-outlined text-[16px]">delete</span>
+                        </button>
+                      </div>
                     </div>
                   ))}
                 </div>

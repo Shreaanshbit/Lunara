@@ -12,7 +12,7 @@ interface DashboardViewProps {
   onNavigate: (path: NavPath) => void;
   onOpenLogMood: () => void;
   onOpenLogSymptoms: () => void;
-  currentMood: MoodLog;
+  currentMood: MoodLog | null;
   symptoms: SymptomLog[];
   userProfile: UserProfile;
   cycleInsight: CycleInsightSummary | null;
@@ -377,71 +377,74 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 </span>
               </div>
 
-              {/* Overall Mood Indicator */}
-              <div className="flex items-center gap-space-md p-space-sm bg-surface-container-low rounded-lg">
-                <div className="w-12 h-12 rounded-full bg-surface-container-lowest flex items-center justify-center text-primary shadow-sm flex-shrink-0">
-                  <span className="material-symbols-outlined text-[28px]" style={{ fontVariationSettings: "'FILL' 1" }}>
-                    sentiment_neutral
-                  </span>
-                </div>
-                <div className="flex flex-col">
-                  <span className="font-label-sm text-label-sm text-on-surface-variant">Primary Feeling</span>
-                  <span className="font-headline-sm text-headline-sm text-on-surface font-medium">
-                    {currentMood.primaryMood}
-                  </span>
-                </div>
-              </div>
-
-              {/* Detailed Slider Metrics */}
-              <div className="flex flex-col gap-space-sm pt-space-xs">
-                {/* Stress Metric */}
-                <div className="flex flex-col gap-space-2xs">
-                  <div className="flex justify-between items-center font-label-sm text-label-sm">
-                    <span className="text-on-surface font-medium">Stress</span>
-                    <span className="text-on-surface-variant">
-                      {currentMood.stress} / 10{' '}
-                      <span className="text-on-surface-variant/70">
-                        ({currentMood.stress <= 3 ? 'Mild' : currentMood.stress <= 6 ? 'Low-Moderate' : 'Elevated'})
+              {currentMood ? (
+                <>
+                  <div className="flex items-center gap-space-md p-space-sm bg-surface-container-low rounded-lg">
+                    <div className="w-12 h-12 rounded-full bg-surface-container-lowest flex items-center justify-center text-primary shadow-sm flex-shrink-0">
+                      <span className="material-symbols-outlined text-[28px]" style={{ fontVariationSettings: "'FILL' 1" }}>
+                        sentiment_neutral
                       </span>
-                    </span>
-                  </div>
-                  <div className="w-full h-2 bg-surface-container rounded-full overflow-hidden">
-                    <div className="h-full bg-outline rounded-full transition-all duration-300" style={{ width: `${currentMood.stress * 10}%` }} />
-                  </div>
-                </div>
-
-                {/* Anxiety Metric */}
-                <div className="flex flex-col gap-space-2xs">
-                  <div className="flex justify-between items-center font-label-sm text-label-sm">
-                    <span className="text-on-surface font-medium">Anxiety</span>
-                    <span className="text-on-surface-variant">
-                      {currentMood.anxiety} / 10{' '}
-                      <span className="text-on-surface-variant/70">
-                        ({currentMood.anxiety <= 3 ? 'Mild' : currentMood.anxiety <= 6 ? 'Moderate' : 'High'})
+                    </div>
+                    <div className="flex flex-col">
+                      <span className="font-label-sm text-label-sm text-on-surface-variant">Primary Feeling</span>
+                      <span className="font-headline-sm text-headline-sm text-on-surface font-medium">
+                        {currentMood.primaryMood}
                       </span>
-                    </span>
+                    </div>
                   </div>
-                  <div className="w-full h-2 bg-surface-container rounded-full overflow-hidden">
-                    <div className="h-full bg-secondary rounded-full transition-all duration-300" style={{ width: `${currentMood.anxiety * 10}%` }} />
-                  </div>
-                </div>
 
-                {/* Energy Metric */}
-                <div className="flex flex-col gap-space-2xs">
-                  <div className="flex justify-between items-center font-label-sm text-label-sm">
-                    <span className="text-on-surface font-medium">Energy</span>
-                    <span className="text-on-surface-variant">
-                      {currentMood.energy} / 10{' '}
-                      <span className="text-on-surface-variant/70">
-                        ({currentMood.energy <= 3 ? 'Resting' : currentMood.energy <= 6 ? 'Steady' : 'Vibrant'})
-                      </span>
-                    </span>
+                  <div className="flex flex-col gap-space-sm pt-space-xs">
+                    <div className="flex flex-col gap-space-2xs">
+                      <div className="flex justify-between items-center font-label-sm text-label-sm">
+                        <span className="text-on-surface font-medium">Stress</span>
+                        <span className="text-on-surface-variant">
+                          {currentMood.stress} / 10{' '}
+                          <span className="text-on-surface-variant/70">
+                            ({currentMood.stress <= 3 ? 'Mild' : currentMood.stress <= 6 ? 'Low-Moderate' : 'Elevated'})
+                          </span>
+                        </span>
+                      </div>
+                      <div className="w-full h-2 bg-surface-container rounded-full overflow-hidden">
+                        <div className="h-full bg-outline rounded-full transition-all duration-300" style={{ width: `${currentMood.stress * 10}%` }} />
+                      </div>
+                    </div>
+
+                    <div className="flex flex-col gap-space-2xs">
+                      <div className="flex justify-between items-center font-label-sm text-label-sm">
+                        <span className="text-on-surface font-medium">Anxiety</span>
+                        <span className="text-on-surface-variant">
+                          {currentMood.anxiety} / 10{' '}
+                          <span className="text-on-surface-variant/70">
+                            ({currentMood.anxiety <= 3 ? 'Mild' : currentMood.anxiety <= 6 ? 'Moderate' : 'High'})
+                          </span>
+                        </span>
+                      </div>
+                      <div className="w-full h-2 bg-surface-container rounded-full overflow-hidden">
+                        <div className="h-full bg-secondary rounded-full transition-all duration-300" style={{ width: `${currentMood.anxiety * 10}%` }} />
+                      </div>
+                    </div>
+
+                    <div className="flex flex-col gap-space-2xs">
+                      <div className="flex justify-between items-center font-label-sm text-label-sm">
+                        <span className="text-on-surface font-medium">Energy</span>
+                        <span className="text-on-surface-variant">
+                          {currentMood.energy} / 10{' '}
+                          <span className="text-on-surface-variant/70">
+                            ({currentMood.energy <= 3 ? 'Resting' : currentMood.energy <= 6 ? 'Steady' : 'Vibrant'})
+                          </span>
+                        </span>
+                      </div>
+                      <div className="w-full h-2 bg-surface-container rounded-full overflow-hidden">
+                        <div className="h-full bg-primary rounded-full transition-all duration-300" style={{ width: `${currentMood.energy * 10}%` }} />
+                      </div>
+                    </div>
                   </div>
-                  <div className="w-full h-2 bg-surface-container rounded-full overflow-hidden">
-                    <div className="h-full bg-primary rounded-full transition-all duration-300" style={{ width: `${currentMood.energy * 10}%` }} />
-                  </div>
-                </div>
-              </div>
+                </>
+              ) : (
+                <p className="font-body-sm text-body-sm text-on-surface-variant bg-surface-container-low rounded-lg p-space-sm">
+                  No mood check-in logged yet.
+                </p>
+              )}
 
               <button
                 onClick={onOpenLogMood}

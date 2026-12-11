@@ -14,7 +14,6 @@ import {
   UserProfile,
 } from './types';
 import { Navigation } from './components/Navigation';
-import { Header } from './components/Header';
 import { DashboardView } from './views/DashboardView';
 import { LunaraAIView } from './views/LunaraAIView';
 import { MyCycleView } from './views/MyCycleView';
@@ -28,7 +27,6 @@ import { SignUpView } from './views/SignUpView';
 import { LogMoodModal } from './components/modals/LogMoodModal';
 import { LogSymptomsModal } from './components/modals/LogSymptomsModal';
 import { PeriodStartedModal } from './components/modals/PeriodStartedModal';
-import { DownloadModal } from './components/modals/DownloadModal';
 import {
   clearAuthSession,
   fetchCurrentUser,
@@ -45,26 +43,16 @@ import {
   createMoodLog,
   createSymptomLog,
   deleteCycle,
+  deleteMoodLog,
   deleteSymptomLog,
   fetchCurrentCycleInsight,
   fetchCycleInsights,
   fetchCycles,
   fetchMoodLogs,
   fetchSymptomLogs,
+  updateCycle,
   UnauthorizedError,
 } from './services/lunaraApi';
-
-const DEFAULT_MOOD: MoodLog = {
-  id: 'm-empty',
-  date: 'Today',
-  primaryMood: '“Okay” · Calm Serenity',
-  stress: 4,
-  anxiety: 3,
-  energy: 5,
-  creativeInception: 7,
-  somaticTension: 4,
-  notes: '',
-};
 
 const toUserProfile = (authUser?: AuthUser | null): UserProfile => {
   const name = authUser?.name || 'Friend';
@@ -97,7 +85,7 @@ export default function App() {
     toUserProfile(getStoredAuthUser())
   );
   const [moodLogs, setMoodLogs] = useState<MoodLog[]>([]);
-  const [currentMood, setCurrentMood] = useState<MoodLog>(DEFAULT_MOOD);
+  const [currentMood, setCurrentMood] = useState<MoodLog | null>(null);
   const [symptoms, setSymptoms] = useState<SymptomLog[]>([]);
   const [cycles, setCycles] = useState<CycleRecord[]>([]);
   const [cycleInsight, setCycleInsight] = useState<CycleInsightSummary | null>(null);
@@ -108,13 +96,13 @@ export default function App() {
   const [isLogMoodOpen, setIsLogMoodOpen] = useState(false);
   const [isLogSymptomsOpen, setIsLogSymptomsOpen] = useState(false);
   const [isPeriodStartedOpen, setIsPeriodStartedOpen] = useState(false);
-  const [isDownloadOpen, setIsDownloadOpen] = useState(false);
+  const [editingCycle, setEditingCycle] = useState<CycleRecord | null>(null);
 
   const handleUnauthorized = useCallback(() => {
     clearAuthSession();
     setUserProfile(toUserProfile(null));
     setMoodLogs([]);
-    setCurrentMood(DEFAULT_MOOD);
+    setCurrentMood(null);
     setSymptoms([]);
     setCycles([]);
     setCycleInsight(null);
@@ -164,7 +152,7 @@ export default function App() {
       }
       if (moodRes.status === 'fulfilled') {
         setMoodLogs(moodRes.value.logs);
-        setCurrentMood(moodRes.value.latestLog || DEFAULT_MOOD);
+        setCurrentMood(moodRes.value.latestLog);
       }
       if (symRes.status === 'fulfilled') {
         setSymptoms(symRes.value);
@@ -221,6 +209,21 @@ export default function App() {
     }
   };
 
+  const handleDeleteMood = async (id: string) => {
+    try {
+      await deleteMoodLog(id);
+      const remaining = moodLogs.filter((log) => log.id !== id);
+      setMoodLogs(remaining);
+      if (currentMood?.id === id) {
+        setCurrentMood(remaining[0] ?? null);
+      }
+      await refreshInsights();
+    } catch (err) {
+      if (err instanceof UnauthorizedError) handleUnauthorized();
+      throw err;
+    }
+  };
+
   const handleAddSymptom = async (payload: {
     name: string;
     category: SymptomLog['category'];
@@ -249,7 +252,7 @@ export default function App() {
 
   const handlePeriodStarted = async (payload: {
     periodStart: string;
-    periodEnd?: string;
+    periodEnd?: string | null;
     flowIntensity: CycleRecord['flowIntensity'];
   }) => {
     try {
@@ -274,6 +277,24 @@ export default function App() {
     }
   };
 
+  const handleEditCycle = async (
+    id: string,
+    payload: {
+      periodStart: string;
+      periodEnd?: string | null;
+      flowIntensity: CycleRecord['flowIntensity'];
+    }
+  ) => {
+    try {
+      await updateCycle(id, payload);
+      const [cycleRes] = await Promise.all([fetchCycles(), refreshInsights()]);
+      setCycles(cycleRes.cycles);
+    } catch (err) {
+      if (err instanceof UnauthorizedError) handleUnauthorized();
+      throw err;
+    }
+  };
+
   const handleSaveProfile = async (updates: Partial<UserProfile>) => {
     try {
       const updated = await updateCurrentUser(updates);
@@ -289,7 +310,7 @@ export default function App() {
     try {
       await purgeBiologicalData();
       setMoodLogs([]);
-      setCurrentMood(DEFAULT_MOOD);
+      setCurrentMood(null);
       setSymptoms([]);
       setCycles([]);
       await refreshInsights();
@@ -328,7 +349,7 @@ export default function App() {
     clearAuthSession();
     setUserProfile(toUserProfile(null));
     setMoodLogs([]);
-    setCurrentMood(DEFAULT_MOOD);
+    setCurrentMood(null);
     setSymptoms([]);
     setCycles([]);
     setCycleInsight(null);
@@ -365,22 +386,11 @@ export default function App() {
       <Navigation
         currentPath={currentPath}
         onNavigate={navigate}
-        onOpenDownload={() => setIsDownloadOpen(true)}
         cycleInsight={cycleInsight}
       />
 
       <div className="md:pl-72">
-        <Header
-          currentPath={currentPath}
-          onNavigate={navigate}
-          onSignOut={handleSignOut}
-          onOpenDownload={() => setIsDownloadOpen(true)}
-          userProfile={userProfile}
-          cycleInsight={cycleInsight}
-          insightsAnalytics={insightsAnalytics}
-        />
-
-        <main className="relative pt-16 bg-background min-h-screen pb-20 md:pb-0">
+        <main className="relative bg-background min-h-screen pb-20 md:pb-0">
           {isSyncing && (
             <div className="fixed bottom-4 right-4 z-40 px-3 py-1.5 rounded-full bg-surface-container-lowest shadow-md border border-surface-container-high flex items-center gap-2 text-xs text-on-surface-variant">
               <span className="material-symbols-outlined text-[15px] animate-spin text-primary">sync</span>
@@ -405,7 +415,14 @@ export default function App() {
             <MyCycleView
               onNavigate={navigate}
               onOpenLogSymptoms={() => setIsLogSymptomsOpen(true)}
-              onOpenPeriodStarted={() => setIsPeriodStartedOpen(true)}
+              onOpenPeriodStarted={() => {
+                setEditingCycle(null);
+                setIsPeriodStartedOpen(true);
+              }}
+              onEditCycle={(cycle) => {
+                setEditingCycle(cycle);
+                setIsPeriodStartedOpen(true);
+              }}
               cycles={cycles}
               cycleInsight={cycleInsight}
               userProfile={userProfile}
@@ -442,6 +459,7 @@ export default function App() {
               moodLogs={moodLogs}
               cycleInsight={cycleInsight}
               onSaveMood={handleSaveMood}
+              onDeleteMood={handleDeleteMood}
             />
           )}
 
@@ -457,10 +475,10 @@ export default function App() {
           {currentPath === 'profile-settings' && (
             <ProfileSettingsView
               onNavigate={navigate}
-              onOpenDownload={() => setIsDownloadOpen(true)}
               userProfile={userProfile}
               onSaveProfile={handleSaveProfile}
               onPurgeData={handlePurgeData}
+              onSignOut={handleSignOut}
             />
           )}
         </main>
@@ -482,14 +500,15 @@ export default function App() {
 
       <PeriodStartedModal
         isOpen={isPeriodStartedOpen}
-        onClose={() => setIsPeriodStartedOpen(false)}
+        onClose={() => {
+          setIsPeriodStartedOpen(false);
+          setEditingCycle(null);
+        }}
+        cycleToEdit={editingCycle}
         onPeriodStarted={handlePeriodStarted}
+        onEditCycle={handleEditCycle}
       />
 
-      <DownloadModal
-        isOpen={isDownloadOpen}
-        onClose={() => setIsDownloadOpen(false)}
-      />
     </div>
   );
 }

@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { NavPath } from '../types';
-import { IMAGES } from '../data/mockData';
+import { SITE_ASSETS } from '../data/siteAssets';
 import './LandingPage.css';
 
 interface LandingPageProps {
@@ -153,7 +153,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
 
           <div className="lp-hero__art">
             <div className="lp-arch">
-              <img src={IMAGES.landingHero} alt="Sunlit tea and botanicals in a quiet morning space" />
+              <img src={SITE_ASSETS.landingHero} alt="Sunlit tea and botanicals in a quiet morning space" />
             </div>
             <div className="lp-float lp-float--phase" aria-hidden="true">
               <span className="lp-float__dot" /><div><small>Today</small><strong>Day 18 · Luteal</strong></div>

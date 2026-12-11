@@ -134,6 +134,95 @@ exports.deleteCycle = async (req, res, next) => {
   }
 }
 
+exports.updateCycle = async (req, res, next) => {
+  try {
+    const cycle = await Cycle.findOne({
+      _id: req.params.id,
+      user: req.user._id
+    })
+
+    if (!cycle) {
+      return res.status(404).json({ message: 'Cycle record not found' })
+    }
+
+    const { periodStart, periodEnd, flowIntensity, notes } = req.body
+    if (!periodStart) {
+      return res.status(400).json({ message: 'Period start date is required' })
+    }
+
+    const start = new Date(periodStart)
+    if (Number.isNaN(start.getTime())) {
+      return res.status(400).json({ message: 'Invalid period start date' })
+    }
+
+    let end = null
+    if (periodEnd) {
+      end = new Date(periodEnd)
+      if (Number.isNaN(end.getTime())) {
+        return res.status(400).json({ message: 'Invalid period end date' })
+      }
+      if (end < start) {
+        return res.status(400).json({ message: 'Period end date cannot be before start date' })
+      }
+    }
+
+    const validFlows = ['Spotting', 'Light', 'Medium', 'Regular', 'Heavy']
+    cycle.periodStart = start
+    cycle.periodEnd = end
+    cycle.periodLength = end
+      ? calculatePeriodLength(start, end)
+      : req.user?.typicalPeriodDays || 5
+    if (validFlows.includes(flowIntensity)) {
+      cycle.flowIntensity = flowIntensity
+    }
+    if (typeof notes === 'string') {
+      cycle.notes = notes.trim()
+    }
+
+    await cycle.save()
+
+    const cycles = await Cycle.find({ user: req.user._id }).sort({
+      periodStart: 1
+    })
+    const fallbackCycleLength = req.user?.cycleLength || 28
+    const avgCycleLength = calculateAverageCycleLength(
+      calculateCycleLengths(cycles),
+      fallbackCycleLength
+    )
+
+    for (let i = 0; i < cycles.length; i += 1) {
+      const item = cycles[i]
+      const previous = i > 0 ? cycles[i - 1] : null
+      const calculatedLength = previous
+        ? calculateCycleLength(item.periodStart, previous.periodStart)
+        : fallbackCycleLength
+      item.cycleLength =
+        calculatedLength >= 21 && calculatedLength <= 45
+          ? calculatedLength
+          : fallbackCycleLength
+      item.predictedNextPeriod = predictNextPeriod(item.periodStart, avgCycleLength)
+      item.ovulationDate = calculateOvulationDate(item.predictedNextPeriod)
+      item.fertileWindow = getFertileWindow(item.ovulationDate)
+      item.phase = getCyclePhase(
+        item.periodStart,
+        item.predictedNextPeriod,
+        item.ovulationDate,
+        new Date()
+      )
+      await item.save()
+    }
+
+    const updated = await Cycle.findOne({
+      _id: req.params.id,
+      user: req.user._id
+    })
+
+    res.json({ success: true, cycle: updated })
+  } catch (err) {
+    next(err)
+  }
+}
+
 exports.getCurrentCycleInsight = async (req, res, next) => {
   try {
     const cycles = await Cycle.find({ user: req.user._id }).sort({

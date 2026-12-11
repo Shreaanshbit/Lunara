@@ -1,0 +1,8 @@
+export const SITE_ASSETS = {
+  landingHero:
+    'https://lh3.googleusercontent.com/aida-public/AB6AXuAmKOBMKwJAO5WrMqZ28HuTJ-8JgoiqvjRXdqDS7ADrGpsW34uz4pLImtPyCaOx8gNodAkwJq08d2YTzGEkQdm3PXtvVO-Isxw_WCwwQwfGUQaEyjEi941gEVzinDYNxDBx37Al7NjpgC8YyBAui0lvNNJ3n1YKjuOCSYEpZYCtKxFE9ApLGTSj_NWx0FQoZL6OStbEpKj6UfK7GEDvn38RKDbcpn-vheB5GB7721kNPzYXaYos5w0i',
+  chamomileTeapot:
+    'https://lh3.googleusercontent.com/aida-public/AB6AXuDtvSjmQ8bazocn1fL28nhB9l7C-t7UBFXyAXZIekT5LbX3vX40XWYl6_ZVXCT0tYFe2Q7i_cP-41BACYHCxlykJhEjXx66-G6_AxR0b4og9iLkYqYuim1VPJaac7RU_n86Tvw8E_rOdLzdrVz_-0gJ8oiX78879RsJLwBo7J341i2pDzfbUhpVrFpxgezdYirKm3nM7mCTRZU3sm8lgj8ZJ4fGSYU9l_H5NxOztBGB0Xh1_XV-FXTL',
+  insightsHerbalRest:
+    'https://lh3.googleusercontent.com/aida-public/AB6AXuABdr0tMXH4E2TKKy-uT7Ly1ZYTRA_Vj26E6gLoPQaXX2-PtX7byXiYDuMYUUt3Ees-fyw9Lubnwdmb1eMbQ6ok9XRoVKOl0jxT4cbg9BvhPUgLvwSrip58oiBtT1ThiZ-Wu-qKGYsZK0fKnD3gIOxtP-dZZwh5qpJMCnBJewXsl7P_p7JgJmEzqkUXBSGpNp9gOLbeJdGY4LN6-NphsYSz_zDy4eZQHMdr50niL_slFUUkRkHfvGMf',
+};

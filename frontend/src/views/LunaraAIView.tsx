@@ -8,13 +8,13 @@ import {
   SymptomLog,
   UserProfile,
 } from '../types';
-import { SUGGESTED_PROMPTS, IMAGES } from '../data/mockData';
+import { SITE_ASSETS } from '../data/siteAssets';
 import { fetchChatHistory, sendChatMessage } from '../services/lunaraApi';
 
 interface LunaraAIViewProps {
   onNavigate: (path: NavPath) => void;
   onOpenLogSymptoms: () => void;
-  currentMood: MoodLog;
+  currentMood: MoodLog | null;
   symptoms: SymptomLog[];
   userProfile: UserProfile;
   cycleInsight: CycleInsightSummary | null;
@@ -44,6 +44,13 @@ const PHASE_META: Record<string, { label: string; roman: string; summary: string
     summary: 'Progesterone rises while basal temperature lifts slightly. Your nervous system often benefits from calmer routines.',
   },
 };
+
+const SUGGESTED_PROMPTS = [
+  { text: 'Why am I feeling tired?', icon: 'battery_low', color: 'text-primary' },
+  { text: "What's my current cycle phase?", icon: 'calendar_month', color: 'text-secondary' },
+  { text: 'What patterns have you noticed?', icon: 'query_stats', color: 'text-tertiary' },
+  { text: 'Tell me about my recent symptoms.', icon: 'healing', color: 'text-outline' },
+];
 
 export const LunaraAIView: React.FC<LunaraAIViewProps> = ({
   onNavigate,
@@ -262,13 +269,14 @@ export const LunaraAIView: React.FC<LunaraAIViewProps> = ({
               </span>
             </button>
 
-            {/* Energy Lavender Badge */}
-            <div className="shrink-0 flex items-center gap-space-xs bg-secondary-fixed/50 text-on-secondary-fixed px-space-sm py-1.5 rounded-full shadow-sm">
-              <span className="material-symbols-outlined text-[16px] text-secondary">bolt</span>
-              <span className="font-label-md text-label-md">
-                Energy: <strong className="font-semibold">{currentMood.energy}/10</strong>
-              </span>
-            </div>
+            {currentMood && (
+              <div className="shrink-0 flex items-center gap-space-xs bg-secondary-fixed/50 text-on-secondary-fixed px-space-sm py-1.5 rounded-full shadow-sm">
+                <span className="material-symbols-outlined text-[16px] text-secondary">bolt</span>
+                <span className="font-label-md text-label-md">
+                  Energy: <strong className="font-semibold">{currentMood.energy}/10</strong>
+                </span>
+              </div>
+            )}
 
             {/* Symptoms Neutral Warm Badge */}
             <div className="shrink-0 flex items-center gap-space-xs bg-surface-container-high text-on-surface-variant px-space-sm py-1.5 rounded-full shadow-sm">
@@ -624,7 +632,7 @@ export const LunaraAIView: React.FC<LunaraAIViewProps> = ({
                 <img
                   className="w-full h-full object-cover"
                   alt="Ceramic herbal teapot still life"
-                  src={IMAGES.chamomileTeapot}
+                  src={SITE_ASSETS.chamomileTeapot}
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-inverse-surface/80 via-transparent to-transparent flex items-end p-space-md">
                   <span className="font-label-md text-label-md text-inverse-on-surface font-semibold">

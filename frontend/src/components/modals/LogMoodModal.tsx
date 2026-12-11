@@ -4,7 +4,7 @@ import { MoodLog } from '../../types';
 interface LogMoodModalProps {
   isOpen: boolean;
   onClose: () => void;
-  currentMood: MoodLog;
+  currentMood: MoodLog | null;
   onSave: (payload: {
     primaryMood: string;
     stress: number;
@@ -20,21 +20,21 @@ export const LogMoodModal: React.FC<LogMoodModalProps> = ({
   currentMood,
   onSave,
 }) => {
-  const [primaryMood, setPrimaryMood] = useState(currentMood.primaryMood);
-  const [stress, setStress] = useState(currentMood.stress);
-  const [anxiety, setAnxiety] = useState(currentMood.anxiety);
-  const [energy, setEnergy] = useState(currentMood.energy);
-  const [notes, setNotes] = useState(currentMood.notes || '');
+  const [primaryMood, setPrimaryMood] = useState(currentMood?.primaryMood || '');
+  const [stress, setStress] = useState(currentMood?.stress ?? 0);
+  const [anxiety, setAnxiety] = useState(currentMood?.anxiety ?? 0);
+  const [energy, setEnergy] = useState(currentMood?.energy ?? 0);
+  const [notes, setNotes] = useState(currentMood?.notes || '');
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
     if (isOpen) {
-      setPrimaryMood(currentMood.primaryMood);
-      setStress(currentMood.stress);
-      setAnxiety(currentMood.anxiety);
-      setEnergy(currentMood.energy);
-      setNotes(currentMood.notes || '');
+      setPrimaryMood(currentMood?.primaryMood || '');
+      setStress(currentMood?.stress ?? 0);
+      setAnxiety(currentMood?.anxiety ?? 0);
+      setEnergy(currentMood?.energy ?? 0);
+      setNotes(currentMood?.notes || '');
       setError('');
     }
   }, [isOpen, currentMood]);

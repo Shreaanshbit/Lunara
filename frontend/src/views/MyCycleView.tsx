@@ -9,6 +9,7 @@ interface MyCycleViewProps {
   cycleInsight: CycleInsightSummary | null;
   userProfile: UserProfile;
   onDeleteCycle?: (id: string) => Promise<void> | void;
+  onEditCycle: (cycle: CycleRecord) => void;
 }
 
 const PHASE_COPY: Record<
@@ -61,6 +62,7 @@ export const MyCycleView: React.FC<MyCycleViewProps> = ({
   cycleInsight,
   userProfile,
   onDeleteCycle,
+  onEditCycle,
 }) => {
   const today = useMemo(() => new Date(), []);
   const [calendarDate, setCalendarDate] = useState(
@@ -729,6 +731,14 @@ export const MyCycleView: React.FC<MyCycleViewProps> = ({
                             {cycle.flowIntensity} Flow
                           </span>
                         </div>
+                        <button
+                          type="button"
+                          onClick={() => onEditCycle(cycle)}
+                          title="Edit cycle record"
+                          className="p-1.5 rounded-full text-on-surface-variant hover:text-primary hover:bg-surface-container-lowest transition-colors cursor-pointer"
+                        >
+                          <span className="material-symbols-outlined text-[16px]">edit</span>
+                        </button>
                         {onDeleteCycle && (
                           <button
                             type="button"

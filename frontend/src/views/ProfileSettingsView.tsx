@@ -3,18 +3,18 @@ import { NavPath, UserProfile } from '../types';
 
 interface ProfileSettingsViewProps {
   onNavigate: (path: NavPath) => void;
-  onOpenDownload?: () => void;
   userProfile: UserProfile;
   onSaveProfile: (updates: Partial<UserProfile>) => Promise<void> | void;
   onPurgeData: () => Promise<void> | void;
+  onSignOut: () => void;
 }
 
 export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
   onNavigate,
-  onOpenDownload,
   userProfile,
   onSaveProfile,
   onPurgeData,
+  onSignOut,
 }) => {
   const [preferredName, setPreferredName] = useState(userProfile.preferredName);
   const [email, setEmail] = useState(userProfile.email);
@@ -234,70 +234,6 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
             </div>
           </div>
 
-          {/* Application Installation & Code Export */}
-          <div className="bg-surface-container-lowest p-space-lg md:p-space-xl rounded-xl shadow-sm flex flex-col gap-space-md border border-primary/20">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <span className="material-symbols-outlined text-primary text-2xl">install_mobile</span>
-                <h3 className="font-headline-sm text-headline-sm text-on-surface">Device Installation &amp; Code Export</h3>
-              </div>
-              <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-tertiary-fixed text-on-tertiary-fixed">
-                PWA &amp; Standalone Ready
-              </span>
-            </div>
-            <p className="font-body-sm text-body-sm text-on-surface-variant">
-              Install Lunara on your iPhone, Android, or desktop as an offline-capable application, or download the full React 19 source code archive to run and deploy anywhere.
-            </p>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-space-sm pt-2">
-              <button
-                type="button"
-                onClick={onOpenDownload}
-                className="p-4 rounded-xl bg-surface-container-low hover:bg-surface-container transition-all flex items-center justify-between group border border-surface-container-high cursor-pointer text-left"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-primary-fixed/40 text-primary flex items-center justify-center">
-                    <span className="material-symbols-outlined text-[22px]">smartphone</span>
-                  </div>
-                  <div>
-                    <div className="font-label-md text-label-md font-bold text-on-surface group-hover:text-primary transition-colors">
-                      Install to Device
-                    </div>
-                    <div className="text-xs text-on-surface-variant">
-                      Add to Home Screen / Desktop App
-                    </div>
-                  </div>
-                </div>
-                <span className="material-symbols-outlined text-outline group-hover:text-primary transition-colors">
-                  arrow_forward
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={onOpenDownload}
-                className="p-4 rounded-xl bg-surface-container-low hover:bg-surface-container transition-all flex items-center justify-between group border border-surface-container-high cursor-pointer text-left"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-secondary-fixed/40 text-secondary flex items-center justify-center">
-                    <span className="material-symbols-outlined text-[22px]">folder_zip</span>
-                  </div>
-                  <div>
-                    <div className="font-label-md text-label-md font-bold text-on-surface group-hover:text-secondary transition-colors">
-                      Download Source Code
-                    </div>
-                    <div className="text-xs text-on-surface-variant">
-                      Full React + Vite project (.ZIP)
-                    </div>
-                  </div>
-                </div>
-                <span className="material-symbols-outlined text-outline group-hover:text-secondary transition-colors">
-                  download
-                </span>
-              </button>
-            </div>
-          </div>
-
           {/* Action Row */}
           <div className="flex items-center justify-between pt-space-xs">
             <button
@@ -323,6 +259,22 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
             </button>
           </div>
         </form>
+
+        <div className="border-t border-surface-container-high pt-space-lg flex items-center justify-between">
+          <div>
+            <h3 className="font-headline-sm text-headline-sm text-on-surface">Sign out</h3>
+            <p className="font-body-sm text-body-sm text-on-surface-variant">
+              Lock this sanctuary on this device.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onSignOut}
+            className="px-space-lg py-2.5 rounded-full border border-error/40 text-error font-label-md text-label-md font-semibold hover:bg-error-container/40 transition-colors cursor-pointer"
+          >
+            Sign out
+          </button>
+        </div>
       </div>
 
       {/* Instant Purge Modal */}
