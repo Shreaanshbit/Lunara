@@ -1,6 +1,5 @@
 import React from 'react';
 import { CycleInsightSummary, NavPath } from '../types';
-import { IMAGES } from '../data/mockData';
 
 interface NavigationProps {
   currentPath: NavPath;
@@ -9,30 +8,10 @@ interface NavigationProps {
   cycleInsight: CycleInsightSummary | null;
 }
 
-const PHASE_COPY: Record<string, { label: string; status: string }> = {
-  menstrual: {
-    label: 'Menstrual Phase',
-    status: 'Restorative warmth and gentle pacing recommended.',
-  },
-  follicular: {
-    label: 'Follicular Phase',
-    status: 'Rising estradiol supports curiosity and clarity.',
-  },
-  ovulatory: {
-    label: 'Ovulatory Phase',
-    status: 'Peak energy and outward connection window.',
-  },
-  luteal: {
-    label: 'Luteal Phase',
-    status: 'Progesterone peaking. Restful focus recommended.',
-  },
-};
-
 export const Navigation: React.FC<NavigationProps> = ({
   currentPath,
   onNavigate,
   onOpenDownload,
-  cycleInsight,
 }) => {
   const navItems = [
     { id: 'dashboard' as NavPath, label: 'Dashboard', icon: 'home' },
@@ -40,12 +19,7 @@ export const Navigation: React.FC<NavigationProps> = ({
     { id: 'mood' as NavPath, label: 'Mood', icon: 'mood' },
     { id: 'symptoms' as NavPath, label: 'Symptoms', icon: 'vital_signs' },
     { id: 'insights' as NavPath, label: 'Insights', icon: 'auto_graph' },
-    { 
-      id: 'lunara-ai' as NavPath, 
-      label: 'Lunara AI', 
-      icon: 'auto_awesome',
-      badge: 'Companion' 
-    },
+    { id: 'lunara-ai' as NavPath, label: 'Lunara AI', icon: 'auto_awesome' },
     { id: 'profile-settings' as NavPath, label: 'Profile & Settings', icon: 'settings' },
   ];
 
@@ -57,22 +31,19 @@ export const Navigation: React.FC<NavigationProps> = ({
           {/* Logo & Brand Identity */}
           <button 
             onClick={() => onNavigate('landing')} 
-            className="flex items-center gap-space-sm px-space-xs text-left group transition-transform active:scale-[0.98]"
+            className="flex items-center gap-space-2xs px-space-xs text-left group transition-transform active:scale-[0.98]"
             title="View Landing Page"
           >
             <img 
-              alt="Lunara Crescent & Cycle Emblem" 
-              className="h-8 w-auto object-contain transition-transform group-hover:rotate-12 duration-300" 
-              src={IMAGES.emblem} 
+              alt=""
+              className="h-11 w-auto object-contain"
+              src="/lunara-logo.png"
             />
-            <div className="flex flex-col">
-              <span className="font-headline-md text-headline-md font-medium text-primary tracking-tight leading-tight">
-                Lunara
-              </span>
-              <span className="font-label-sm text-label-sm uppercase text-on-surface-variant tracking-wider">
-                Menstrual &amp; Wellbeing
-              </span>
-            </div>
+            <img
+              alt="Lunara"
+              className="h-8 w-auto object-contain"
+              src="/lunara-text.png"
+            />
           </button>
 
           {/* Navigation Links */}
@@ -93,15 +64,6 @@ export const Navigation: React.FC<NavigationProps> = ({
                     <span className="material-symbols-outlined text-[20px]">{item.icon}</span>
                     <span>{item.label}</span>
                   </div>
-                  {item.badge && (
-                    <span className={`font-label-sm text-label-sm px-space-xs py-space-2xs rounded-full ${
-                      isActive 
-                        ? 'bg-secondary-fixed text-on-secondary-fixed font-semibold' 
-                        : 'bg-secondary-container text-on-secondary-container'
-                    }`}>
-                      {item.badge}
-                    </span>
-                  )}
                 </button>
               );
             })}
@@ -110,39 +72,6 @@ export const Navigation: React.FC<NavigationProps> = ({
 
         {/* Sidebar Footer Info */}
         <div className="flex flex-col gap-space-sm">
-          {/* Cycle Status Tile */}
-          <div className="bg-surface-container-lowest p-space-sm rounded-xl shadow-[0_1px_8px_rgba(0,0,0,0.02)] flex flex-col gap-space-xs">
-            <div className="flex items-center justify-between">
-              <span className="font-label-sm text-label-sm uppercase text-secondary font-semibold tracking-wider">
-                Cycle Status
-              </span>
-              <span className="h-2 w-2 rounded-full bg-secondary animate-pulse" />
-            </div>
-            <div className="font-headline-sm text-headline-sm text-on-surface">
-              {cycleInsight?.hasCycles ? (
-                <>
-                  Day {cycleInsight.currentDay}{' '}
-                  <span className="font-body-sm text-body-sm text-on-surface-variant">
-                    · {PHASE_COPY[cycleInsight.currentPhase || 'luteal']?.label || 'Active Cycle'}
-                  </span>
-                </>
-              ) : (
-                <span className="font-body-md text-body-md text-on-surface">No cycle logged yet</span>
-              )}
-            </div>
-            <p className="font-body-sm text-body-sm text-on-surface-variant leading-tight">
-              {cycleInsight?.hasCycles
-                ? PHASE_COPY[cycleInsight.currentPhase || 'luteal']?.status
-                : 'Log your last period start in My Cycle to personalize predictions.'}
-            </p>
-          </div>
-
-          <div className="px-space-xs">
-            <p className="font-label-sm text-label-sm text-on-surface-variant leading-relaxed">
-              Not medical advice. In crisis, call your local medical emergency helpline.
-            </p>
-          </div>
-
           {/* Download & Install App */}
           {onOpenDownload && (
             <button

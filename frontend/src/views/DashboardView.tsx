@@ -7,7 +7,6 @@ import {
   SymptomLog,
   UserProfile,
 } from '../types';
-import { IMAGES } from '../data/mockData';
 
 interface DashboardViewProps {
   onNavigate: (path: NavPath) => void;
@@ -96,25 +95,17 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   return (
     <div className="flex flex-col w-full">
       <div className="px-gutter md:px-gutter-desktop py-space-lg flex flex-col gap-space-xl max-w-[1240px] mx-auto w-full">
-        {/* Top Greeting & Header Intro */}
+        {/* Dashboard Greeting & Quick Actions */}
         <section className="flex flex-col md:flex-row md:items-end justify-between gap-space-md">
           <div className="flex flex-col gap-space-2xs">
-            <div className="flex items-center gap-space-xs text-on-surface-variant font-label-sm text-label-sm uppercase tracking-wider">
-              <span className="inline-block w-2 h-2 rounded-full bg-secondary" />
-              <span>
-                {cycleInsight?.hasCycles
-                  ? `Day ${currentDay} · Sanctuary Overview`
-                  : 'Sanctuary Overview'}
-              </span>
-            </div>
             <h1 className="font-headline-xl text-headline-xl text-on-surface tracking-tight">
               Good morning, {userProfile.preferredName}
             </h1>
             <p className="font-body-lg text-body-lg text-on-surface-variant max-w-2xl">
               {cycleInsight?.hasCycles ? (
                 <>
-                  Here&apos;s a look at your wellbeing today. You&apos;re in your{' '}
-                  <span className="text-secondary font-medium">{phaseInfo.name} phase</span>.
+                  Day {currentDay} ·{' '}
+                  <span className="text-secondary font-medium">{phaseInfo.name} phase</span>
                 </>
               ) : (
                 'Log your last period start in My Cycle to personalize your daily phase guidance.'
@@ -122,42 +113,42 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             </p>
           </div>
 
-          {/* Quick Action Pills */}
-          <div className="flex flex-wrap items-center gap-space-xs">
+          <div className="flex flex-wrap items-center gap-space-xs md:justify-end">
             <button
               onClick={onOpenLogMood}
-              className="group flex items-center gap-space-xs bg-primary text-on-primary px-space-md py-space-xs rounded-full font-label-md text-label-md hover:bg-primary-container transition-all active:scale-[0.98] shadow-sm cursor-pointer"
+              className="flex items-center gap-space-xs bg-primary text-on-primary px-space-md py-space-xs rounded-full font-label-md text-label-md hover:bg-primary-container transition-all active:scale-[0.98] cursor-pointer"
               type="button"
             >
               <span className="material-symbols-outlined text-[18px]">add_reaction</span>
-              <span>+ Log Mood</span>
+              <span>Log Mood</span>
             </button>
             <button
               onClick={onOpenLogSymptoms}
-              className="group flex items-center gap-space-xs bg-surface-container-high text-on-surface hover:bg-surface-container-highest px-space-md py-space-xs rounded-full font-label-md text-label-md transition-all active:scale-[0.98] cursor-pointer"
+              className="flex items-center gap-space-xs bg-surface-container-high text-on-surface hover:bg-surface-container-highest px-space-md py-space-xs rounded-full font-label-md text-label-md transition-all active:scale-[0.98] cursor-pointer"
               type="button"
             >
               <span className="material-symbols-outlined text-[18px]">vital_signs</span>
-              <span>+ Log Symptoms</span>
+              <span>Log Symptoms</span>
             </button>
             <button
               onClick={() => onNavigate('my-cycle')}
-              className="flex items-center gap-space-xs bg-surface-container-low hover:bg-surface-container text-on-surface px-space-md py-space-xs rounded-full font-label-md text-label-md transition-colors cursor-pointer"
+              className="flex items-center gap-space-xs px-space-sm py-space-xs rounded-full text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low font-label-md text-label-md transition-colors cursor-pointer"
               type="button"
             >
               <span className="material-symbols-outlined text-[18px]">calendar_month</span>
-              <span>Cycle Calendar</span>
+              <span>Cycle</span>
             </button>
             <button
               onClick={handleExport}
-              className="relative flex items-center gap-space-2xs p-space-xs text-on-surface-variant hover:text-on-surface hover:bg-surface-container rounded-full transition-colors cursor-pointer"
-              title="Export Encrypted Report"
+              className="relative flex items-center justify-center w-9 h-9 text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low rounded-full transition-colors cursor-pointer"
+              title="Export local JSON snapshot"
               type="button"
+              aria-label="Export local JSON snapshot"
             >
               <span className="material-symbols-outlined text-[20px]">ios_share</span>
               {reportExported && (
                 <span className="absolute -top-8 right-0 bg-inverse-surface text-inverse-on-surface text-[11px] font-label-sm px-2 py-1 rounded shadow-md whitespace-nowrap">
-                  Report Encrypted &amp; Shared
+                  Snapshot downloaded
                 </span>
               )}
             </button>
@@ -480,24 +471,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 </p>
               </div>
 
-              {/* Dialog Preview Bubble */}
-              <div className="flex flex-col gap-space-xs bg-surface-container-lowest/80 backdrop-blur-sm p-space-sm rounded-lg text-body-sm text-body-sm shadow-sm z-10">
-                <div className="flex items-start gap-space-2xs">
-                  <span className="font-label-sm text-label-sm font-semibold text-on-surface-variant shrink-0">
-                    {userProfile.preferredName}:
-                  </span>
-                  <span className="text-on-surface italic">“How can I support my energy today?”</span>
-                </div>
-                <div className="flex items-start gap-space-2xs pl-space-xs border-l-2 border-secondary/40">
-                  <span className="font-label-sm text-label-sm font-semibold text-secondary shrink-0">Lunara:</span>
-                  <span className="text-on-surface leading-tight">
-                    {cycleInsight?.hasCycles
-                      ? `“On Day ${currentDay} (${phaseInfo.name}), gentle pacing and warm hydration can help steady your mood.”`
-                      : '“Share how you are feeling anytime — I am here to listen and help spot your patterns.”'}
-                  </span>
-                </div>
-              </div>
-
               <button
                 onClick={() => onNavigate('lunara-ai')}
                 className="w-full py-space-xs px-space-md bg-secondary text-on-secondary rounded-lg font-label-md text-label-md font-semibold hover:bg-on-secondary-container transition-all shadow-sm flex items-center justify-center gap-space-xs z-10 active:scale-[0.98] cursor-pointer"
@@ -507,34 +480,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
               </button>
             </article>
-
-            {/* 3. Daily Wellness Tip / Gentle Note */}
-            <article className="bg-tertiary-fixed/30 rounded-xl p-space-md shadow-sm flex items-start gap-space-sm">
-              <div className="w-9 h-9 rounded-full bg-tertiary/15 flex items-center justify-center text-tertiary flex-shrink-0 mt-0.5">
-                <span className="material-symbols-outlined text-[20px]">spa</span>
-              </div>
-              <div className="flex flex-col gap-space-2xs">
-                <span className="font-label-sm text-label-sm uppercase tracking-wider text-on-tertiary-fixed font-semibold">
-                  Gentle Practice
-                </span>
-                <p className="font-body-sm text-body-sm text-on-surface leading-relaxed">
-                  Warm herbal tea and 20 minutes of restorative stretching match your current energy curve gracefully.
-                </p>
-              </div>
-            </article>
-
-            {/* Sanctuary Visual Ambience Card */}
-            <div className="relative rounded-xl overflow-hidden shadow-sm h-36 bg-surface-container">
-              <div
-                className="bg-cover bg-center w-full h-full transform hover:scale-105 transition-transform duration-700"
-                style={{ backgroundImage: `url('${IMAGES.presenceStillLife}')` }}
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-on-background/70 via-transparent to-transparent flex items-end p-space-md">
-                <span className="font-headline-sm text-headline-sm text-surface italic font-light">
-                  Presence over perfection.
-                </span>
-              </div>
-            </div>
           </div>
         </div>
 

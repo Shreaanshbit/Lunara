@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { CycleInsightSummary, CycleInsightsAnalytics, NavPath, UserProfile } from '../types';
-import { IMAGES } from '../data/mockData';
 
 interface HeaderProps {
   currentPath: NavPath;
@@ -30,11 +29,6 @@ export const Header: React.FC<HeaderProps> = ({
 }) => {
   const [showNotifications, setShowNotifications] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
-
-  const todayLabel = new Date().toLocaleDateString([], {
-    month: 'short',
-    day: 'numeric',
-  });
 
   const initials = (userProfile.name || 'L')
     .split(/\s+/)
@@ -104,16 +98,22 @@ export const Header: React.FC<HeaderProps> = ({
       <div className="h-16 flex items-center justify-between">
         {/* Left: Mobile Brand & Desktop Breadcrumbs */}
         <div className="flex items-center gap-space-sm">
-          <button 
+          <button
             onClick={() => onNavigate('landing')}
-            className="md:hidden flex items-center gap-space-xs text-left"
+            className="md:hidden flex items-center gap-space-2xs text-left"
+            type="button"
+            aria-label="Go to Lunara landing page"
           >
-            <img 
-              alt="Lunara Crescent & Cycle Emblem" 
-              className="h-7 w-auto object-contain" 
-              src={IMAGES.emblem} 
+            <img
+              alt=""
+              className="h-8 w-auto object-contain"
+              src="/lunara-logo.png"
             />
-            <span className="font-headline-sm text-headline-sm font-medium text-primary">Lunara</span>
+            <img
+              alt="Lunara"
+              className="h-6 w-auto object-contain"
+              src="/lunara-text.png"
+            />
           </button>
           
           <div className="hidden md:flex items-center gap-space-xs text-on-surface-variant font-body-sm text-body-sm">
@@ -130,25 +130,8 @@ export const Header: React.FC<HeaderProps> = ({
           </div>
         </div>
 
-        {/* Right: Date, Download, Notifications, User Profile */}
-        <div className="flex items-center gap-space-sm sm:gap-space-md relative">
-          <div className="hidden lg:flex items-center gap-space-xs text-on-surface-variant font-label-md text-label-md bg-surface-container-low px-space-sm py-1.5 rounded-full">
-            <span className="material-symbols-outlined text-[18px]">calendar_today</span>
-            <span>Today, {todayLabel}</span>
-          </div>
-
-          {/* Download & Install App Button */}
-          {onOpenDownload && (
-            <button
-              onClick={onOpenDownload}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-primary/10 hover:bg-primary/20 text-primary border border-primary/25 text-xs font-label-md font-semibold transition-all cursor-pointer"
-              title="Download or Install Lunara"
-            >
-              <span className="material-symbols-outlined text-[18px]">download</span>
-              <span className="hidden xs:inline">Download App</span>
-            </button>
-          )}
-
+        {/* Right: Notifications & User Profile */}
+        <div className="flex items-center gap-space-xs sm:gap-space-sm relative">
           {/* Notifications Trigger */}
           <div className="relative">
             <button 
@@ -166,7 +149,6 @@ export const Header: React.FC<HeaderProps> = ({
               <div className="absolute right-0 top-12 w-80 bg-surface-container-lowest rounded-2xl shadow-xl p-space-md z-50 border border-surface-container-highest animate-in fade-in zoom-in-95 duration-150">
                 <div className="flex items-center justify-between pb-2 border-b border-surface-container">
                   <span className="font-label-md text-label-md font-bold text-on-surface">Sanctuary Notifications</span>
-                  <span className="font-label-sm text-label-sm text-primary cursor-pointer hover:underline">Mark all read</span>
                 </div>
                 <div className="flex flex-col gap-2.5 mt-2">
                   {notifications.map(n => (
@@ -205,10 +187,6 @@ export const Header: React.FC<HeaderProps> = ({
                 <div className="px-3 py-2 border-b border-surface-container">
                   <div className="font-label-md text-label-md text-on-surface font-bold">{userProfile.name}</div>
                   <div className="font-body-sm text-body-sm text-xs text-on-surface-variant">{userProfile.email}</div>
-                  <div className="mt-1 flex items-center gap-1 text-[11px] text-tertiary">
-                    <span className="material-symbols-outlined text-[13px]">shield</span>
-                    <span>AES-256 Vault Active</span>
-                  </div>
                 </div>
                 <div className="flex flex-col py-1">
                   <button 
