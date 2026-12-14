@@ -4,6 +4,7 @@ import { SymptomLog } from '../../types';
 interface LogSymptomsModalProps {
   isOpen: boolean;
   onClose: () => void;
+  initialCategory?: SymptomLog['category'];
   onAddSymptom: (payload: {
     name: string;
     category: SymptomLog['category'];
@@ -14,6 +15,7 @@ interface LogSymptomsModalProps {
 export const LogSymptomsModal: React.FC<LogSymptomsModalProps> = ({
   isOpen,
   onClose,
+  initialCategory,
   onAddSymptom,
 }) => {
   const [name, setName] = useState('');
@@ -24,13 +26,14 @@ export const LogSymptomsModal: React.FC<LogSymptomsModalProps> = ({
 
   useEffect(() => {
     if (isOpen) {
+      setCategory(initialCategory || 'physical');
       setError('');
     }
-  }, [isOpen]);
+  }, [isOpen, initialCategory]);
 
   if (!isOpen) return null;
 
-  const quickSymptoms = [
+  const quickSymptoms: { name: string; cat: SymptomLog['category']; color: string }[] = [
     { name: 'Cramps', cat: 'physical', color: '#8e4647' },
     { name: 'Fatigue', cat: 'physical', color: '#675491' },
     { name: 'Bloating', cat: 'digestive', color: '#8e4647' },
@@ -100,7 +103,7 @@ export const LogSymptomsModal: React.FC<LogSymptomsModalProps> = ({
                 type="button"
                 onClick={() => {
                   setName(s.name);
-                  setCategory(s.cat as any);
+                  setCategory(s.cat);
                 }}
                 className={`px-3 py-1.5 rounded-full font-label-md text-label-md transition-all ${
                   name === s.name

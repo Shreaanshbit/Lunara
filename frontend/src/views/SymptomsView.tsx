@@ -3,7 +3,7 @@ import { NavPath, SymptomLog } from '../types';
 
 interface SymptomsViewProps {
   onNavigate: (path: NavPath) => void;
-  onOpenLogSymptoms: () => void;
+  onOpenLogSymptoms: (category?: SymptomLog['category']) => void;
   symptoms: SymptomLog[];
   onDeleteSymptom?: (id: string) => Promise<void> | void;
 }
@@ -14,34 +14,40 @@ export const SymptomsView: React.FC<SymptomsViewProps> = ({
   symptoms,
   onDeleteSymptom,
 }) => {
-  const categories = [
+  const categories: {
+    id: SymptomLog['category'];
+    title: string;
+    icon: string;
+    color: string;
+    examples: string;
+  }[] = [
     {
       id: 'physical',
-      title: 'Physical & Pelvic',
+      title: 'Body & Pelvic',
       icon: 'health_metrics',
       color: 'text-primary',
-      examples: 'Mild uterine waves, lower back aches, pelvic heaviness, breast tenderness'
+      examples: 'Cramps, back pain, pelvic heaviness, or breast tenderness'
     },
     {
       id: 'cervical',
-      title: 'Cervical Fluid & Temp',
+      title: 'Cervical Fluid',
       icon: 'water_drop',
       color: 'text-secondary',
-      examples: 'Egg-white fluid, creamy texture, basal body temperature shifts (+0.3°C)'
+      examples: 'Creamy or egg-white fluid, or changes in cervical sensation'
     },
     {
       id: 'digestive',
-      title: 'Digestive & Metabolic',
+      title: 'Digestion',
       icon: 'restaurant',
       color: 'text-tertiary',
-      examples: 'Bloating, slow gut transit, cravings for grounding fats & complex carbs'
+      examples: 'Bloating, nausea, constipation, diarrhea, or food cravings'
     },
     {
       id: 'cognitive',
-      title: 'Cognitive & Neurological',
+      title: 'Mind & Focus',
       icon: 'psychology',
       color: 'text-outline',
-      examples: 'Headache onset, sensory sensitivity, vivid dreams, restful sleep changes'
+      examples: 'Headaches, brain fog, anxiety, sensory sensitivity, or sleep changes'
     },
   ];
 
@@ -64,7 +70,7 @@ export const SymptomsView: React.FC<SymptomsViewProps> = ({
           </div>
 
           <button
-            onClick={onOpenLogSymptoms}
+            onClick={() => onOpenLogSymptoms()}
             className="px-space-lg py-3 rounded-full bg-primary text-on-primary hover:bg-primary-container transition-all font-label-md text-label-md flex items-center gap-space-2xs shadow-md cursor-pointer active:scale-98"
           >
             <span className="material-symbols-outlined text-[18px]">add_circle</span>
@@ -84,7 +90,7 @@ export const SymptomsView: React.FC<SymptomsViewProps> = ({
                 {cat.examples}
               </p>
               <button
-                onClick={onOpenLogSymptoms}
+                onClick={() => onOpenLogSymptoms(cat.id)}
                 className="mt-2 text-left font-label-sm text-label-sm text-primary hover:underline font-semibold flex items-center gap-1 cursor-pointer"
               >
                 <span>Record cue</span>
@@ -110,7 +116,7 @@ export const SymptomsView: React.FC<SymptomsViewProps> = ({
                 No symptoms logged yet. Record bodily cues or chat with Lunara AI to track patterns.
               </p>
               <button
-                onClick={onOpenLogSymptoms}
+                onClick={() => onOpenLogSymptoms()}
                 type="button"
                 className="px-space-md py-2 rounded-full bg-primary text-on-primary font-label-md text-label-md cursor-pointer"
               >

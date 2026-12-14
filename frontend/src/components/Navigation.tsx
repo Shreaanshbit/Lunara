@@ -27,11 +27,7 @@ export const Navigation: React.FC<NavigationProps> = ({
       <aside className="fixed left-0 top-0 h-full w-80 bg-surface-container-low z-40 hidden md:flex flex-col justify-between py-space-xl px-space-lg shadow-[0_1px_8px_rgba(0,0,0,0.04)]">
         <div className="flex flex-col gap-space-xl flex-1 min-h-0">
           {/* Logo & Brand Identity */}
-          <button 
-            onClick={() => onNavigate('landing')} 
-            className="flex items-center gap-space-xs px-space-xs text-left group transition-transform active:scale-[0.98]"
-            title="View Landing Page"
-          >
+          <div className="flex items-center gap-space-xs px-space-xs text-left">
             <img 
               alt=""
               className="h-14 w-auto object-contain"
@@ -42,7 +38,7 @@ export const Navigation: React.FC<NavigationProps> = ({
               className="h-10 w-auto object-contain"
               src="/lunara-text.png"
             />
-          </button>
+          </div>
 
           {/* Navigation Links */}
           <nav className="flex flex-col justify-between gap-space-xs flex-1 min-h-0">

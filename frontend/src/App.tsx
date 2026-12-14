@@ -95,6 +95,7 @@ export default function App() {
   // Modals state
   const [isLogMoodOpen, setIsLogMoodOpen] = useState(false);
   const [isLogSymptomsOpen, setIsLogSymptomsOpen] = useState(false);
+  const [symptomCategory, setSymptomCategory] = useState<SymptomLog['category'] | null>(null);
   const [isPeriodStartedOpen, setIsPeriodStartedOpen] = useState(false);
   const [editingCycle, setEditingCycle] = useState<CycleRecord | null>(null);
 
@@ -109,6 +110,11 @@ export default function App() {
     setInsightsAnalytics(null);
     setCurrentPath('login');
   }, []);
+
+  const openLogSymptoms = (category?: SymptomLog['category']) => {
+    setSymptomCategory(category ?? null);
+    setIsLogSymptomsOpen(true);
+  };
 
   const refreshInsights = useCallback(async () => {
     try {
@@ -402,7 +408,7 @@ export default function App() {
             <DashboardView
               onNavigate={navigate}
               onOpenLogMood={() => setIsLogMoodOpen(true)}
-              onOpenLogSymptoms={() => setIsLogSymptomsOpen(true)}
+              onOpenLogSymptoms={openLogSymptoms}
               currentMood={currentMood}
               symptoms={symptoms}
               userProfile={userProfile}
@@ -414,7 +420,7 @@ export default function App() {
           {currentPath === 'my-cycle' && (
             <MyCycleView
               onNavigate={navigate}
-              onOpenLogSymptoms={() => setIsLogSymptomsOpen(true)}
+              onOpenLogSymptoms={openLogSymptoms}
               onOpenPeriodStarted={() => {
                 setEditingCycle(null);
                 setIsPeriodStartedOpen(true);
@@ -433,7 +439,7 @@ export default function App() {
           {currentPath === 'lunara-ai' && (
             <LunaraAIView
               onNavigate={navigate}
-              onOpenLogSymptoms={() => setIsLogSymptomsOpen(true)}
+              onOpenLogSymptoms={openLogSymptoms}
               currentMood={currentMood}
               symptoms={symptoms}
               userProfile={userProfile}
@@ -466,7 +472,7 @@ export default function App() {
           {currentPath === 'symptoms' && (
             <SymptomsView
               onNavigate={navigate}
-              onOpenLogSymptoms={() => setIsLogSymptomsOpen(true)}
+              onOpenLogSymptoms={openLogSymptoms}
               symptoms={symptoms}
               onDeleteSymptom={handleDeleteSymptom}
             />
@@ -494,7 +500,11 @@ export default function App() {
 
       <LogSymptomsModal
         isOpen={isLogSymptomsOpen}
-        onClose={() => setIsLogSymptomsOpen(false)}
+        onClose={() => {
+          setIsLogSymptomsOpen(false);
+          setSymptomCategory(null);
+        }}
+        initialCategory={symptomCategory ?? undefined}
         onAddSymptom={handleAddSymptom}
       />
 
