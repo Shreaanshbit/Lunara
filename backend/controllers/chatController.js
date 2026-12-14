@@ -167,8 +167,22 @@ exports.chatWithLunara = async (req, res, next) => {
           typeof extracted.mood === 'string' && extracted.mood.trim()
             ? extracted.mood.trim()
             : null
+        const validCategories = ['physical', 'digestive', 'cervical', 'cognitive']
         const symptoms = Array.isArray(extracted.symptoms)
-          ? extracted.symptoms.filter(symptom => typeof symptom === 'string' && symptom.trim())
+          ? extracted.symptoms
+              .map(symptom => {
+                if (typeof symptom === 'string') {
+                  return { name: symptom.trim(), category: 'physical' }
+                }
+                if (!symptom || typeof symptom.name !== 'string') return null
+                return {
+                  name: symptom.name.trim(),
+                  category: validCategories.includes(symptom.category)
+                    ? symptom.category
+                    : 'physical'
+                }
+              })
+              .filter(symptom => symptom && symptom.name)
           : []
         const rawIntensity = extracted.intensity == null ? NaN : Number(extracted.intensity)
         const boundedSeverity = Number.isFinite(rawIntensity)
@@ -188,8 +202,8 @@ exports.chatWithLunara = async (req, res, next) => {
         for (const symptom of symptoms.slice(0, 3)) {
           const created = await SymptomLog.create({
             user: req.user._id,
-            name: symptom.trim(),
-            category: 'physical',
+            name: symptom.name,
+            category: symptom.category,
             severity: boundedSeverity,
             intensity: boundedIntensity,
             source: 'chat'

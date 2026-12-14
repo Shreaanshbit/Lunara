@@ -3,6 +3,7 @@
 
 const DAY_MS = 86400000
 const PHASES = ['menstrual', 'follicular', 'ovulatory', 'luteal']
+const CATEGORIES = ['physical', 'digestive', 'cervical', 'cognitive']
 
 const round1 = n => Math.round(n * 10) / 10
 const toNum = v => (typeof v === 'number' && Number.isFinite(v) ? v : null)
@@ -95,11 +96,27 @@ exports.buildHealthSummary = ({
   }
 
   const sevByName = {}
+  const sevByCategory = {}
   s.forEach(x =>
     symptomNames(x).forEach(n => {
       if (toNum(x.severity) !== null) (sevByName[n] = sevByName[n] || []).push(x.severity)
     })
   )
+  s.forEach(x => {
+    if (!CATEGORIES.includes(x.category) || toNum(x.severity) === null) return
+    sevByCategory[x.category] = sevByCategory[x.category] || []
+    sevByCategory[x.category].push(x.severity)
+  })
+
+  const categoryCounts = countBy(s, x => x.category)
+  const byCategory = CATEGORIES.reduce((acc, category) => {
+    if (!categoryCounts[category]) return acc
+    acc[category] = {
+      count: categoryCounts[category],
+      avgSeverity: avg(sevByCategory[category] || [])
+    }
+    return acc
+  }, {})
 
   return {
     windowDays,
@@ -129,11 +146,17 @@ exports.buildHealthSummary = ({
         ...t,
         avgSeverity: avg(sevByName[t.name] || [])
       })),
+      byCategory,
       byPhase: symByPhase,
       recent: [...s]
         .sort((a, b) => effectiveDate(b) - effectiveDate(a))
         .slice(0, 5)
-        .map(x => ({ date: dateOnly(effectiveDate(x)), names: symptomNames(x), severity: toNum(x.severity) }))
+        .map(x => ({
+          date: dateOnly(effectiveDate(x)),
+          names: symptomNames(x),
+          category: CATEGORIES.includes(x.category) ? x.category : null,
+          severity: toNum(x.severity)
+        }))
     }
   }
 }
