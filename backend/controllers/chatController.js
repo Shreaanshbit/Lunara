@@ -4,6 +4,10 @@ const MoodLog = require('../models/moodLog')
 const SymptomLog = require('../models/SymptomLog')
 const { getCycleSymptomInsightsInternal } = require('../utils/insightHelper')
 const { generateChatResponse, extractSymptoms } = require('../services/geminiClient')
+const { buildHealthSummary } = require('../utils/chatContext')
+
+const HISTORY_WINDOW_DAYS = 90
+const MAX_LOGS = 200
 const {
   calculateCycleLengths,
   calculateAverageCycleLength,
@@ -49,14 +53,31 @@ exports.chatWithLunara = async (req, res, next) => {
     let symptomContext = ''
     let insightContext = ''
     let insightCallout = null
+    let healthSummary = null
+    let cyclesForSummary = []
+    let moodsForSummary = []
+    let symptomsForSummary = []
 
     if (includeHealthContext) {
-      const [cycles, latestMood, recentSymptoms, insight] = await Promise.all([
+      const since = new Date(Date.now() - HISTORY_WINDOW_DAYS * 86400000)
+      const [cycles, latestMood, recentSymptoms, insight, windowMoods, windowSymptoms] = await Promise.all([
         Cycle.find({ user: req.user._id }).sort({ periodStart: -1 }),
         MoodLog.findOne({ user: req.user._id }).sort({ date: -1, createdAt: -1 }),
         SymptomLog.find({ user: req.user._id }).sort({ createdAt: -1 }).limit(5),
-        getCycleSymptomInsightsInternal(req.user._id)
+        getCycleSymptomInsightsInternal(req.user._id),
+        MoodLog.find({ user: req.user._id, $or: [{ date: { $gte: since } }, { createdAt: { $gte: since } }] })
+          .sort({ date: -1, createdAt: -1 })
+          .limit(MAX_LOGS)
+          .lean(),
+        SymptomLog.find({ user: req.user._id, $or: [{ date: { $gte: since } }, { createdAt: { $gte: since } }] })
+          .sort({ createdAt: -1 })
+          .limit(MAX_LOGS)
+          .lean()
       ])
+
+      cyclesForSummary = cycles
+      moodsForSummary = windowMoods
+      symptomsForSummary = windowSymptoms
 
       avgCycleLength = calculateAverageCycleLength(
         calculateCycleLengths(cycles),
@@ -75,7 +96,7 @@ exports.chatWithLunara = async (req, res, next) => {
       }
 
       moodContext = latestMood
-        ? `${latestMood.mood} (Energy ${latestMood.energyLevel ?? 'n/a'}/10, Stress ${latestMood.stressLevel ?? 'n/a'}/10)`
+        ? `${latestMood.mood} (Energy ${latestMood.energyLevel ?? 'n/a'}/10, Stress ${latestMood.stressLevel ?? 'n/a'}/10, Anxiety ${latestMood.anxietyLevel ?? 'n/a'}/10)`
         : ''
 
       const symptomNames = recentSymptoms
@@ -99,7 +120,22 @@ exports.chatWithLunara = async (req, res, next) => {
       }
     }
 
-    const historySnapshot = includeHealthContext ? [...session.messages] : []
+    if (includeHealthContext) {
+      healthSummary = buildHealthSummary({
+        cycles: cyclesForSummary,
+        moods: moodsForSummary,
+        symptoms: symptomsForSummary,
+        avgCycleLength,
+        currentPhase: phase,
+        currentCycleDay: cycleDay,
+        windowDays: HISTORY_WINDOW_DAYS,
+        helpers: { calculateCycleLengths, predictNextPeriod, calculateOvulationDate, getCyclePhase, daysBetween }
+      })
+    }
+
+    const historySnapshot = includeHealthContext
+      ? session.messages.slice(-12).map(m => ({ role: m.role, content: m.content }))
+      : []
     session.messages.push({ role: 'user', content: message })
 
     const reply = await generateChatResponse({
@@ -110,6 +146,7 @@ exports.chatWithLunara = async (req, res, next) => {
       moodContext,
       symptomContext,
       insightContext,
+      healthSummary,
       history: historySnapshot
     })
 
@@ -133,7 +170,7 @@ exports.chatWithLunara = async (req, res, next) => {
         const symptoms = Array.isArray(extracted.symptoms)
           ? extracted.symptoms.filter(symptom => typeof symptom === 'string' && symptom.trim())
           : []
-        const rawIntensity = Number(extracted.intensity)
+        const rawIntensity = extracted.intensity == null ? NaN : Number(extracted.intensity)
         const boundedSeverity = Number.isFinite(rawIntensity)
           ? Math.min(10, Math.max(1, Math.round(rawIntensity <= 5 ? rawIntensity * 2 : rawIntensity)))
           : 5
