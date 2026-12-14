@@ -389,7 +389,7 @@ export default function App() {
         cycleInsight={cycleInsight}
       />
 
-      <div className="md:pl-72">
+      <div className="md:pl-80">
         <main className="relative bg-background min-h-screen pb-20 md:pb-0">
           {isSyncing && (
             <div className="fixed bottom-4 right-4 z-40 px-3 py-1.5 rounded-full bg-surface-container-lowest shadow-md border border-surface-container-high flex items-center gap-2 text-xs text-on-surface-variant">

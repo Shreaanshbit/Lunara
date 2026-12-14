@@ -217,16 +217,16 @@ export const MyCycleView: React.FC<MyCycleViewProps> = ({
   return (
     <div className="flex flex-col w-full">
       <div className="max-w-[1240px] w-full mx-auto px-gutter md:px-margin-desktop py-space-xl flex flex-col gap-space-2xl">
-        {/* Top Editorial Header & Quick Action */}
+        {/* Page Header */}
         <section className="flex flex-col md:flex-row md:items-end justify-between gap-space-md">
           <div className="flex flex-col gap-space-2xs max-w-2xl">
-            <div className="flex items-center gap-space-xs text-primary font-label-md text-label-md uppercase tracking-wider">
-              <span className="material-symbols-outlined text-[16px]">sync_alt</span>
-              <span>Biorhythm &amp; Hormonal Orbit</span>
+            <div className="flex items-center gap-space-xs text-on-surface-variant font-label-sm text-label-sm uppercase tracking-wider">
+              <span className="w-2 h-2 rounded-full bg-secondary" />
+              <span>Cycle</span>
             </div>
-            <h1 className="font-headline-xl text-headline-xl text-on-surface tracking-tight">My Cycle</h1>
+            <h1 className="font-headline-xl text-headline-xl text-on-surface tracking-tight">Your cycle</h1>
             <p className="font-body-lg text-body-lg text-on-surface-variant">
-              Track your phases, predict upcoming periods, and understand your natural rhythm.
+              Track your period dates and see your current cycle overview.
             </p>
           </div>
           <div className="flex items-center gap-space-xs self-start md:self-auto">

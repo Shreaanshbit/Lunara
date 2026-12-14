@@ -128,24 +128,22 @@ export const InsightsView: React.FC<InsightsViewProps> = ({
   return (
     <div className="flex flex-col w-full">
       <div className="px-gutter md:px-gutter-desktop max-w-[1240px] mx-auto w-full py-space-xl md:py-space-2xl flex flex-col gap-space-2xl">
-        {/* Top Editorial Header & Timeframe Switcher */}
+        {/* Page Header */}
         <section className="flex flex-col md:flex-row md:items-end justify-between gap-space-lg">
-          <div className="flex flex-col gap-space-xs max-w-2xl">
-            <div className="flex items-center gap-space-xs text-primary font-label-sm text-label-sm uppercase tracking-widest">
-              <span className="w-1.5 h-1.5 rounded-full bg-primary" />
-              <span>
-                {cyclesAnalyzed} Cycle{cyclesAnalyzed === 1 ? '' : 's'} · {totalCheckIns} Check-ins Synthesized
-              </span>
+          <div className="flex flex-col gap-space-2xs max-w-2xl">
+            <div className="flex items-center gap-space-xs text-on-surface-variant font-label-sm text-label-sm uppercase tracking-wider">
+              <span className="w-2 h-2 rounded-full bg-secondary" />
+              <span>Insights</span>
             </div>
             <h1 className="font-headline-xl text-headline-xl text-on-surface tracking-tight">
-              Your Insights &amp; Patterns
+              Your patterns
             </h1>
-            <p className="font-body-lg text-body-lg text-on-surface-variant leading-relaxed">
-              Personalized correlations between your cycle phases, mood, energy, and symptoms.
+            <p className="font-body-lg text-body-lg text-on-surface-variant">
+              See patterns across your cycle, mood, and symptoms.
             </p>
           </div>
 
-          <div className="flex items-center gap-space-sm self-start md:self-auto bg-surface-container-high p-1 rounded-full shadow-sm">
+          <div className="flex items-center gap-space-sm self-start md:self-auto">
             <button
               onClick={() => setTimeframe('6m')}
               className={`px-space-md py-1.5 rounded-full font-label-md text-label-md transition-all cursor-pointer ${

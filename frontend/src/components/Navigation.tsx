@@ -24,42 +24,42 @@ export const Navigation: React.FC<NavigationProps> = ({
   return (
     <>
       {/* Desktop Sidebar */}
-      <aside className="fixed left-0 top-0 h-full w-72 bg-surface-container-low z-40 hidden md:flex flex-col justify-between py-space-lg px-space-md shadow-[0_1px_8px_rgba(0,0,0,0.04)]">
-        <div className="flex flex-col gap-space-lg">
+      <aside className="fixed left-0 top-0 h-full w-80 bg-surface-container-low z-40 hidden md:flex flex-col justify-between py-space-xl px-space-lg shadow-[0_1px_8px_rgba(0,0,0,0.04)]">
+        <div className="flex flex-col gap-space-xl flex-1 min-h-0">
           {/* Logo & Brand Identity */}
           <button 
             onClick={() => onNavigate('landing')} 
-            className="flex items-center gap-space-2xs px-space-xs text-left group transition-transform active:scale-[0.98]"
+            className="flex items-center gap-space-xs px-space-xs text-left group transition-transform active:scale-[0.98]"
             title="View Landing Page"
           >
             <img 
               alt=""
-              className="h-11 w-auto object-contain"
+              className="h-14 w-auto object-contain"
               src="/lunara-logo.png"
             />
             <img
               alt="Lunara"
-              className="h-8 w-auto object-contain"
+              className="h-10 w-auto object-contain"
               src="/lunara-text.png"
             />
           </button>
 
           {/* Navigation Links */}
-          <nav className="flex flex-col gap-space-2xs">
+          <nav className="flex flex-col justify-between gap-space-xs flex-1 min-h-0">
             {navItems.map((item) => {
               const isActive = currentPath === item.id;
               return (
                 <button
                   key={item.id}
                   onClick={() => onNavigate(item.id)}
-                  className={`flex items-center justify-between px-space-sm py-space-xs rounded-xl font-label-lg text-label-lg transition-all text-left w-full ${
+                  className={`flex items-center justify-between px-space-md py-space-sm rounded-xl font-label-lg text-label-lg transition-all text-left w-full ${
                     isActive
                       ? 'bg-primary-container text-on-primary-container font-medium shadow-sm'
                       : 'text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface'
                   }`}
                 >
                   <div className="flex items-center gap-space-sm">
-                    <span className="material-symbols-outlined text-[20px]">{item.icon}</span>
+                    <span className="material-symbols-outlined text-[22px]">{item.icon}</span>
                     <span>{item.label}</span>
                   </div>
                 </button>
@@ -69,7 +69,7 @@ export const Navigation: React.FC<NavigationProps> = ({
         </div>
 
         {/* Sidebar Footer */}
-        <div className="flex flex-col gap-space-sm">
+        <div className="flex flex-col gap-space-sm pt-space-lg">
           <button
             onClick={() => onNavigate('landing')}
             className="flex items-center gap-1.5 px-space-xs py-1 text-on-surface-variant hover:text-primary transition-colors text-left font-label-sm text-label-sm"

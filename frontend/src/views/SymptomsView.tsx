@@ -48,18 +48,18 @@ export const SymptomsView: React.FC<SymptomsViewProps> = ({
   return (
     <div className="flex flex-col w-full">
       <div className="max-w-[1240px] w-full mx-auto px-gutter md:px-margin-desktop py-space-xl flex flex-col gap-space-2xl">
-        {/* Header */}
+        {/* Page Header */}
         <section className="flex flex-col md:flex-row md:items-end justify-between gap-space-md">
           <div className="flex flex-col gap-space-2xs max-w-2xl">
-            <div className="flex items-center gap-space-xs text-primary font-label-md text-label-md uppercase tracking-wider">
-              <span className="material-symbols-outlined text-[16px]">vital_signs</span>
-              <span>Nuanced Symptom Telemetry</span>
+            <div className="flex items-center gap-space-xs text-on-surface-variant font-label-sm text-label-sm uppercase tracking-wider">
+              <span className="w-2 h-2 rounded-full bg-secondary" />
+              <span>Symptoms</span>
             </div>
             <h1 className="font-headline-xl text-headline-xl text-on-surface tracking-tight">
-              Symptom Journal &amp; Bodily Cues
+              Your symptom journal
             </h1>
             <p className="font-body-lg text-body-lg text-on-surface-variant">
-              Log tactile bodily cues with granular intensity scales: cervical fluid, basal temperature shifts, tension headaches, and digestion markers.
+              Log symptoms and review what your body has been telling you.
             </p>
           </div>
 
@@ -68,7 +68,7 @@ export const SymptomsView: React.FC<SymptomsViewProps> = ({
             className="px-space-lg py-3 rounded-full bg-primary text-on-primary hover:bg-primary-container transition-all font-label-md text-label-md flex items-center gap-space-2xs shadow-md cursor-pointer active:scale-98"
           >
             <span className="material-symbols-outlined text-[18px]">add_circle</span>
-            <span>+ Log New Symptom</span>
+            <span>Log symptom</span>
           </button>
         </section>
 

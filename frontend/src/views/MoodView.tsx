@@ -92,12 +92,12 @@ export const MoodView: React.FC<MoodViewProps> = ({
   return (
     <div className="flex flex-col w-full">
       <div className="max-w-[1240px] w-full mx-auto px-gutter md:px-margin-desktop py-space-xl flex flex-col gap-space-2xl">
-        {/* Header */}
+        {/* Page Header */}
         <section className="flex flex-col md:flex-row md:items-end justify-between gap-space-md">
           <div className="flex flex-col gap-space-2xs max-w-2xl">
-            <div className="flex items-center gap-space-xs text-secondary font-label-md text-label-md uppercase tracking-wider">
-              <span className="material-symbols-outlined text-[16px]">tune</span>
-              <span>Mood check-in</span>
+            <div className="flex items-center gap-space-xs text-on-surface-variant font-label-sm text-label-sm uppercase tracking-wider">
+              <span className="w-2 h-2 rounded-full bg-secondary" />
+              <span>Mood</span>
             </div>
             <h1 className="font-headline-xl text-headline-xl text-on-surface tracking-tight">
               How are you feeling?
@@ -126,7 +126,7 @@ export const MoodView: React.FC<MoodViewProps> = ({
               className="px-space-md py-space-xs rounded-full bg-secondary text-on-secondary hover:bg-on-secondary-container transition-all font-label-md text-label-md flex items-center gap-space-2xs shadow-sm cursor-pointer"
             >
               <span className="material-symbols-outlined text-[18px]">auto_awesome</span>
-              <span>Reflect with Lunara AI</span>
+              <span>Talk to Lunara</span>
             </button>
           </div>
         </section>
