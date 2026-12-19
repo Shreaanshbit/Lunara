@@ -11,7 +11,7 @@ export default defineConfig(() => {
       tailwindcss(),
       VitePWA({
         registerType: 'autoUpdate',
-        includeAssets: ['favicon.ico', 'icon.svg'],
+        includeAssets: ['lunara-logo.png', 'lunara-text.png'],
         manifest: {
           id: '/',
           name: 'Lunara - Menstrual & Wellbeing Sanctuary',
@@ -24,13 +24,13 @@ export default defineConfig(() => {
           scope: '/',
           icons: [
             {
-              src: 'https://lh3.googleusercontent.com/aida/AEtjO1WKe2tkw0kiNIVjQpf5hpa_2ysend5CynTfkbOdgqfZSDNnyBD5iSGIBKTbyWQ4sa1zqXr3zhYJ8NRwofhW-FMwp1lhLDqOGi0TKL_FDpj_SrMfLMgy5hBDyDAdZF_IUs-mrKm-edVs44MI-lyIe3G2HEjrwtpRdYQi85aEzdR1KYAxm7IFfPRt-5wrHhZjPBV4rQxxprFCPw-2-NAUhWW0-4_QrFrxxrjjduzeOTq0bg1BFilh3k6zjbQ',
+              src: '/lunara-logo.png',
               sizes: '192x192',
               type: 'image/png',
               purpose: 'any',
             },
             {
-              src: 'https://lh3.googleusercontent.com/aida/AEtjO1WKe2tkw0kiNIVjQpf5hpa_2ysend5CynTfkbOdgqfZSDNnyBD5iSGIBKTbyWQ4sa1zqXr3zhYJ8NRwofhW-FMwp1lhLDqOGi0TKL_FDpj_SrMfLMgy5hBDyDAdZF_IUs-mrKm-edVs44MI-lyIe3G2HEjrwtpRdYQi85aEzdR1KYAxm7IFfPRt-5wrHhZjPBV4rQxxprFCPw-2-NAUhWW0-4_QrFrxxrjjduzeOTq0bg1BFilh3k6zjbQ',
+              src: '/lunara-logo.png',
               sizes: '512x512',
               type: 'image/png',
               purpose: 'any',
@@ -45,7 +45,7 @@ export default defineConfig(() => {
     ],
     resolve: {
       alias: {
-        '@': path.resolve(__dirname, '.'),
+        '@': path.resolve(import.meta.dirname, '.'),
       },
     },
     server: {

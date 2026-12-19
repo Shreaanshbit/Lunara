@@ -14,7 +14,30 @@ const errorMiddleware = require('./middlewares/errorMiddleware')
 
 const app = express()
 
-app.use(cors())
+const requiredEnvVars = ['MONGO_URI', 'JWT_SECRET']
+const missingEnvVars = requiredEnvVars.filter((key) => !process.env[key])
+if (missingEnvVars.length > 0) {
+  console.error(`❌ Missing required environment variables: ${missingEnvVars.join(', ')}`)
+  process.exit(1)
+}
+
+const allowedOrigins = (process.env.CORS_ORIGIN || 'http://localhost:3000')
+  .split(',')
+  .map((origin) => origin.trim())
+  .filter(Boolean)
+
+app.set('trust proxy', 1)
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      if (!origin || allowedOrigins.includes('*') || allowedOrigins.includes(origin)) {
+        return callback(null, true)
+      }
+      return callback(new Error('Not allowed by CORS'))
+    },
+    credentials: true
+  })
+)
 app.use(express.json())
 
 app.get('/health', (req, res) => {

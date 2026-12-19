@@ -77,9 +77,9 @@ export const LunaraAIView: React.FC<LunaraAIViewProps> = ({
   const recentSymptomSummary =
     symptoms.length > 0
       ? symptoms
-          .slice(0, 3)
-          .map((s) => s.name)
-          .join(', ')
+        .slice(0, 3)
+        .map((s) => s.name)
+        .join(', ')
       : 'No recent symptoms';
 
   useEffect(() => {
@@ -96,11 +96,10 @@ export const LunaraAIView: React.FC<LunaraAIViewProps> = ({
               id: 'welcome-1',
               sender: 'lunara',
               time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-              text: `Good to see you, ${userProfile.preferredName}. ${
-                cycleInsight?.hasCycles
-                  ? `You're on Day ${cycleInsight.currentDay} (${phaseMeta.label} phase). `
-                  : ''
-              }How are you feeling emotionally and physically today?`,
+              text: `Good to see you, ${userProfile.preferredName}. ${cycleInsight?.hasCycles
+                ? `You're on Day ${cycleInsight.currentDay} (${phaseMeta.label} phase). `
+                : ''
+                }How are you feeling emotionally and physically today?`,
               actionChips: [
                 { label: 'Log a Symptom', icon: 'add', action: 'log_symptom' },
                 { label: 'Open Cycle Calendar', icon: 'timelapse', action: 'calendar' },
@@ -241,9 +240,8 @@ export const LunaraAIView: React.FC<LunaraAIViewProps> = ({
             </span>
             <span className="font-label-md text-label-md text-on-surface font-medium">
               {insightsAnalytics?.cyclesAnalyzed
-                ? `Synthesizing ${insightsAnalytics.cyclesAnalyzed} Logged Cycle${
-                    insightsAnalytics.cyclesAnalyzed === 1 ? '' : 's'
-                  }`
+                ? `Synthesizing ${insightsAnalytics.cyclesAnalyzed} Logged Cycle${insightsAnalytics.cyclesAnalyzed === 1 ? '' : 's'
+                }`
                 : 'Gemini Companion Connected'}
             </span>
           </div>
@@ -336,9 +334,8 @@ export const LunaraAIView: React.FC<LunaraAIViewProps> = ({
                 return (
                   <div
                     key={msg.id}
-                    className={`flex gap-space-sm items-start max-w-2xl ${
-                      isLunara ? 'group' : 'ml-auto flex-row-reverse group'
-                    }`}
+                    className={`flex gap-space-sm items-start max-w-2xl ${isLunara ? 'group' : 'ml-auto flex-row-reverse group'
+                      }`}
                   >
                     {isLunara ? (
                       <div className="w-8 h-8 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center shrink-0 shadow-sm mt-0.5">
@@ -361,11 +358,10 @@ export const LunaraAIView: React.FC<LunaraAIViewProps> = ({
                       </div>
 
                       <div
-                        className={`rounded-2xl p-space-md shadow-sm leading-relaxed font-body-md text-body-md ${
-                          isLunara
-                            ? 'bg-surface-container-low text-on-surface rounded-tl-sm flex flex-col gap-space-sm'
-                            : 'bg-primary text-on-primary rounded-tr-sm'
-                        }`}
+                        className={`rounded-2xl p-space-md shadow-sm leading-relaxed font-body-md text-body-md ${isLunara
+                          ? 'bg-surface-container-low text-on-surface rounded-tl-sm flex flex-col gap-space-sm'
+                          : 'bg-primary text-on-primary rounded-tr-sm'
+                          }`}
                       >
                         <p>{msg.text}</p>
 
@@ -492,9 +488,7 @@ export const LunaraAIView: React.FC<LunaraAIViewProps> = ({
                   {error}
                 </div>
               )}
-              <p id="geminiDataDisclosure" className="px-space-xs text-xs text-on-surface-variant">
-                Your message is sent to Google Gemini to generate a reply and may be analyzed for mood or symptom mentions that are saved to your journal. Saved journal details and recent chat messages are shared only while the option below is checked.
-              </p>
+
               <label
                 htmlFor="includeHealthContext"
                 className="flex items-start gap-space-xs px-space-xs text-xs text-on-surface-variant cursor-pointer"
@@ -541,11 +535,10 @@ export const LunaraAIView: React.FC<LunaraAIViewProps> = ({
                 <button
                   aria-label="Voice Input"
                   onClick={toggleMic}
-                  className={`p-2.5 rounded-full transition-colors cursor-pointer ${
-                    isListening
-                      ? 'bg-primary text-on-primary animate-pulse'
-                      : 'text-on-surface-variant hover:text-primary hover:bg-surface-container-high'
-                  }`}
+                  className={`p-2.5 rounded-full transition-colors cursor-pointer ${isListening
+                    ? 'bg-primary text-on-primary animate-pulse'
+                    : 'text-on-surface-variant hover:text-primary hover:bg-surface-container-high'
+                    }`}
                   type="button"
                   title={isListening ? 'Listening...' : 'Voice Input'}
                 >
