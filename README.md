@@ -6,8 +6,6 @@
 ![Node.js](https://img.shields.io/badge/Backend-Node.js%20%2B%20Express%205-339933?style=flat-square&logo=nodedotjs&logoColor=white)
 ![MongoDB](https://img.shields.io/badge/Database-MongoDB%20%2B%20Mongoose-47A248?style=flat-square&logo=mongodb&logoColor=white)
 ![Gemini API](https://img.shields.io/badge/AI-Google%20Gemini%20API-4285F4?style=flat-square&logo=google&logoColor=white)
-![License](https://img.shields.io/badge/License-Apache%202.0-blue?style=flat-square)
-![Status](https://img.shields.io/badge/Status-In%20Active%20Development-orange?style=flat-square)
 
 <!-- TODO: Confirm license (currently inferred from SPDX-License-Identifier: Apache-2.0 in frontend/src/App.tsx) and add a LICENSE file to the repository root. -->
 
