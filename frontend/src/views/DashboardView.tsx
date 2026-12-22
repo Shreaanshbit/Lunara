@@ -65,6 +65,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 }) => {
   const [reportExported, setReportExported] = React.useState(false);
 
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
   const activePhase = cycleInsight?.currentPhase || 'luteal';
   const phaseInfo = PHASE_DETAILS[activePhase] || PHASE_DETAILS.luteal;
   const currentDay = cycleInsight?.hasCycles ? cycleInsight.currentDay : 1;
@@ -99,7 +101,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         <section className="flex flex-col md:flex-row md:items-end justify-between gap-space-md">
           <div className="flex flex-col gap-space-2xs">
             <h1 className="font-headline-xl text-headline-xl text-on-surface tracking-tight">
-              Good morning, {userProfile.preferredName}
+              {greeting}, {userProfile.preferredName}
             </h1>
             <p className="font-body-lg text-body-lg text-on-surface-variant max-w-2xl">
               {cycleInsight?.hasCycles ? (
