@@ -182,9 +182,15 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 </div>
                 <div className="flex items-center gap-space-lg self-start sm:self-auto bg-surface-container-low px-space-md py-space-xs rounded-lg">
                   <div className="flex flex-col">
-                    <span className="font-label-sm text-label-sm text-on-surface-variant">Next Period</span>
+                    <span className="font-label-sm text-label-sm text-on-surface-variant">
+                      {cycleInsight?.isPeriodLate ? 'Period Status' : 'Next Period'}
+                    </span>
                     <span className="font-label-lg text-label-lg text-primary font-bold">
-                      {nextPeriodInDays !== null && nextPeriodInDays !== undefined
+                      {cycleInsight?.isPeriodLate
+                        ? `${cycleInsight.daysLate} day${cycleInsight.daysLate === 1 ? '' : 's'} late`
+                        : nextPeriodInDays === 0
+                        ? 'Expected today'
+                        : nextPeriodInDays !== null && nextPeriodInDays !== undefined
                         ? `in ${nextPeriodInDays} days`
                         : 'Log a cycle'}
                     </span>
@@ -236,9 +242,15 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 <div className="flex items-center justify-between font-label-sm text-label-sm text-on-surface-variant px-space-2xs">
                   <span>Day 1</span>
                   <span className="text-secondary font-semibold">
-                    {cycleInsight?.hasCycles ? `Today · Day ${currentDay}` : 'Awaiting first cycle log'}
+                    {cycleInsight?.hasCycles
+                      ? cycleInsight.isPeriodLate
+                        ? `Today · Day ${currentDay} (+${cycleInsight.daysLate}d past predicted)`
+                        : `Today · Day ${currentDay}`
+                      : 'Awaiting first cycle log'}
                   </span>
-                  <span>Day {cycleLength}</span>
+                  <span>
+                    {cycleInsight?.isPeriodLate ? `Avg ${cycleLength}d` : `Day ${cycleLength}`}
+                  </span>
                 </div>
               </div>
 

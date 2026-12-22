@@ -245,6 +245,8 @@ exports.getCurrentCycleInsight = async (req, res, next) => {
         currentPhase: null,
         predictedNextPeriod: null,
         nextPeriodInDays: null,
+        daysLate: 0,
+        isPeriodLate: false,
         ovulationDate: null,
         fertileWindow: null,
         confidence: 'low',
@@ -272,7 +274,10 @@ exports.getCurrentCycleInsight = async (req, res, next) => {
     )
     const rawDay = daysBetween(latest.periodStart, today) + 1
     const currentDay = Math.max(1, rawDay)
-    const nextPeriodInDays = Math.max(0, daysBetween(today, predictedNextPeriod))
+    const rawDaysUntilNext = daysBetween(today, predictedNextPeriod)
+    const nextPeriodInDays = Math.max(0, rawDaysUntilNext)
+    const daysLate = rawDaysUntilNext < 0 ? Math.abs(rawDaysUntilNext) : 0
+    const isPeriodLate = daysLate > 0
     const confidence = getPredictionConfidence(cycles)
 
     res.json({
@@ -286,6 +291,8 @@ exports.getCurrentCycleInsight = async (req, res, next) => {
       periodStart: latest.periodStart,
       predictedNextPeriod,
       nextPeriodInDays,
+      daysLate,
+      isPeriodLate,
       ovulationDate,
       fertileWindow,
       confidence,

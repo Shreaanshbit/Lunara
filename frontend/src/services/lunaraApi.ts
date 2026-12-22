@@ -316,6 +316,8 @@ export async function fetchCurrentCycleInsight(): Promise<CycleInsightSummary> {
     periodStart: data.periodStart ?? null,
     predictedNextPeriod: data.predictedNextPeriod ?? null,
     nextPeriodInDays: typeof data.nextPeriodInDays === 'number' ? data.nextPeriodInDays : null,
+    daysLate: typeof data.daysLate === 'number' ? data.daysLate : 0,
+    isPeriodLate: Boolean(data.isPeriodLate),
     ovulationDate: data.ovulationDate ?? null,
     fertileWindow: data.fertileWindow ?? null,
     confidence: data.confidence || 'low',

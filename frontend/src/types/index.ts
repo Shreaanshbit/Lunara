@@ -92,6 +92,8 @@ export interface CycleInsightSummary {
   periodStart: string | null;
   predictedNextPeriod: string | null;
   nextPeriodInDays: number | null;
+  daysLate: number;
+  isPeriodLate: boolean;
   ovulationDate: string | null;
   fertileWindow: { start: string | null; end: string | null } | null;
   confidence: 'low' | 'medium' | 'high';

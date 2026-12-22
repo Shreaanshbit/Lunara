@@ -205,7 +205,7 @@ The app will be available at `http://localhost:3000`.
 
 ---
 
-## 7. Usage
+## 7. API Usage
 
 1. Open `http://localhost:3000` and click **Sign Up** to create an account.
 2. Log your latest period start date in **My Cycle** so Lunara can calculate your estimated cycle day and phase.

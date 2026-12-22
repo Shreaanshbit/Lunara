@@ -302,7 +302,11 @@ export const MyCycleView: React.FC<MyCycleViewProps> = ({
                     <span>{hasCycles ? phaseCopy.label : 'Awaiting Start'}</span>
                   </div>
                   <p className="font-label-sm text-label-sm text-on-surface-variant mt-1.5">
-                    {cycleInsight?.nextPeriodInDays !== null && cycleInsight?.nextPeriodInDays !== undefined
+                    {cycleInsight?.isPeriodLate
+                      ? `${cycleInsight.daysLate} day${cycleInsight.daysLate === 1 ? '' : 's'} past predicted`
+                      : cycleInsight?.nextPeriodInDays === 0
+                      ? 'Period expected today'
+                      : cycleInsight?.nextPeriodInDays !== null && cycleInsight?.nextPeriodInDays !== undefined
                       ? `Next period in ${cycleInsight.nextPeriodInDays} days`
                       : 'Tap Period Started to begin'}
                   </p>
@@ -357,11 +361,15 @@ export const MyCycleView: React.FC<MyCycleViewProps> = ({
                   </div>
                   <div className="flex flex-col">
                     <span className="font-label-sm text-label-sm uppercase text-on-surface-variant font-semibold">
-                      Predicted Period
+                      {cycleInsight?.isPeriodLate ? 'Period Status' : 'Predicted Period'}
                     </span>
                     <span className="font-body-md text-body-md font-medium text-on-surface">
                       {cycleInsight?.predictedNextPeriod
-                        ? `${formatShortDate(cycleInsight.predictedNextPeriod)} (in ${cycleInsight.nextPeriodInDays}d)`
+                        ? cycleInsight.isPeriodLate
+                          ? `${formatShortDate(cycleInsight.predictedNextPeriod)} (${cycleInsight.daysLate}d late)`
+                          : cycleInsight.nextPeriodInDays === 0
+                          ? `${formatShortDate(cycleInsight.predictedNextPeriod)} (today)`
+                          : `${formatShortDate(cycleInsight.predictedNextPeriod)} (in ${cycleInsight.nextPeriodInDays}d)`
                         : 'Log first cycle'}
                     </span>
                     <span className="font-label-sm text-label-sm text-on-surface-variant capitalize">
