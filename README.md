@@ -2,6 +2,10 @@
 
 **An empathetic, private menstrual cycle, mood, and wellbeing sanctuary powered by conversational AI.**
 
+## 🌐 Try Lunara
+
+[![Open the live website](https://img.shields.io/badge/OPEN_LUNARA-Live_Website-8B5CF6?style=for-the-badge)](https://lunara-care.vercel.app/)
+
 ![React](https://img.shields.io/badge/Frontend-React%2019%20%2B%20Vite-61DAFB?style=flat-square&logo=react&logoColor=black)
 ![Node.js](https://img.shields.io/badge/Backend-Node.js%20%2B%20Express%205-339933?style=flat-square&logo=nodedotjs&logoColor=white)
 ![MongoDB](https://img.shields.io/badge/Database-MongoDB%20%2B%20Mongoose-47A248?style=flat-square&logo=mongodb&logoColor=white)
@@ -96,9 +100,7 @@ flowchart TD
 | **Database** | MongoDB + Mongoose 9 | Stores users, cycles, mood logs, symptom logs, and chat sessions |
 | **AI / LLM** | `@google/genai` (Gemini API) | Conversational wellbeing replies and structured symptom/mood extraction |
 | **Auth & Security** | `jsonwebtoken`, `bcryptjs`, `cors` | Password hashing, JWT tokens (7-day expiry), and CORS protection |
-| **Hosting** | Render (Backend), Static Host (Frontend) | Backend API on Render free tier; frontend on Vercel/Netlify/Cloudflare Pages |
-
-<!-- TODO: Replace "Static Host" above with your actual frontend hosting provider once deployed. -->
+| **Hosting** | Render (Backend), Vercel (Frontend) | Backend API on Render free tier; frontend on Vercel |
 
 ---
 
