@@ -10,6 +10,7 @@ import {
 } from '../types';
 import { SITE_ASSETS } from '../data/siteAssets';
 import { fetchChatHistory, sendChatMessage } from '../services/lunaraApi';
+import { getWellnessRecommendation } from '../utils/wellnessRecommendation';
 
 interface LunaraAIViewProps {
   onNavigate: (path: NavPath) => void;
@@ -69,7 +70,6 @@ export const LunaraAIView: React.FC<LunaraAIViewProps> = ({
   const [isTyping, setIsTyping] = useState(false);
   const [error, setError] = useState('');
   const [isListening, setIsListening] = useState(false);
-  const [nutritionModalOpen, setNutritionModalOpen] = useState(false);
   const chatBottomRef = useRef<HTMLDivElement>(null);
 
   const activePhaseKey = cycleInsight?.currentPhase || 'luteal';
@@ -81,6 +81,10 @@ export const LunaraAIView: React.FC<LunaraAIViewProps> = ({
         .map((s) => s.name)
         .join(', ')
       : 'No recent symptoms';
+  const careRecommendation = getWellnessRecommendation(
+    cycleInsight?.hasCycles ? cycleInsight.currentPhase : null,
+    symptoms.slice(0, 5).map((symptom) => symptom.name),
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -620,23 +624,17 @@ export const LunaraAIView: React.FC<LunaraAIViewProps> = ({
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-inverse-surface/80 via-transparent to-transparent flex items-end p-space-md">
                   <span className="font-label-md text-label-md text-inverse-on-surface font-semibold">
-                    Recommended Afternoon Ritual
+                    {careRecommendation.label}
                   </span>
                 </div>
               </div>
               <div className="p-space-md flex flex-col gap-space-xs">
-                <h3 className="font-headline-sm text-headline-sm text-on-surface">Warm Chamomile &amp; Oat Milk</h3>
+                <h3 className="font-headline-sm text-headline-sm text-on-surface">
+                  {careRecommendation.title}
+                </h3>
                 <p className="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">
-                  To support sluggish digestion and soothe late-day nervous system tension without caffeine disruption.
+                  {careRecommendation.description}
                 </p>
-                <button
-                  onClick={() => setNutritionModalOpen(true)}
-                  className="mt-space-2xs text-left font-label-md text-label-md text-primary font-bold hover:underline flex items-center gap-1 cursor-pointer"
-                  type="button"
-                >
-                  <span>Review full luteal nutrition guide</span>
-                  <span className="material-symbols-outlined text-[16px]">chevron_right</span>
-                </button>
               </div>
             </div>
 
@@ -674,44 +672,6 @@ export const LunaraAIView: React.FC<LunaraAIViewProps> = ({
         </div>
       </div>
 
-      {/* Luteal Nutrition Guide Modal */}
-      {nutritionModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-on-background/40 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-surface-container-lowest rounded-2xl max-w-lg w-full p-space-lg shadow-2xl flex flex-col gap-space-md border border-surface-container-high">
-            <div className="flex items-center justify-between border-b border-surface-container pb-space-xs">
-              <div className="flex items-center gap-space-xs">
-                <span className="material-symbols-outlined text-secondary text-[22px]">restaurant</span>
-                <h3 className="font-headline-sm text-headline-sm text-on-surface">Luteal Phase Nutrition Protocol</h3>
-              </div>
-              <button
-                onClick={() => setNutritionModalOpen(false)}
-                className="p-1 rounded-full text-on-surface-variant hover:text-on-surface hover:bg-surface-container"
-              >
-                <span className="material-symbols-outlined text-[20px]">close</span>
-              </button>
-            </div>
-            <div className="flex flex-col gap-3 font-body-sm text-body-sm text-on-surface-variant">
-              <p>
-                During the luteal phase (Days 17–28), elevated progesterone increases basal metabolic energy burn by 100–300 kcal/day while insulin sensitivity temporarily decreases.
-              </p>
-              <div className="bg-surface-container-low p-3 rounded-xl flex flex-col gap-2 text-on-surface">
-                <div className="font-semibold text-primary">Key Botanical &amp; Dietary Alignments:</div>
-                <ul className="list-disc list-inside space-y-1 text-xs">
-                  <li><strong>Complex Carbohydrates:</strong> Sweet potatoes, oats, brown rice stabilize serotonin without blood glucose spikes.</li>
-                  <li><strong>Magnesium &amp; Vitamin B6:</strong> Pumpkin seeds, spinach, dark cacao reduce water retention and cramps.</li>
-                  <li><strong>Calming Adaptogens:</strong> Chamomile, oat straw, and ashwagandha ease late-day nervous agitation.</li>
-                </ul>
-              </div>
-            </div>
-            <button
-              onClick={() => setNutritionModalOpen(false)}
-              className="mt-2 w-full py-2.5 rounded-full bg-primary text-on-primary font-label-md text-label-md font-semibold"
-            >
-              Understood
-            </button>
-          </div>
-        </div>
-      )}
     </div>
   );
 };

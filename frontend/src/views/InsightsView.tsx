@@ -7,6 +7,7 @@ import {
   NavPath,
 } from '../types';
 import { SITE_ASSETS } from '../data/siteAssets';
+import { getWellnessRecommendation } from '../utils/wellnessRecommendation';
 
 interface InsightsViewProps {
   onNavigate: (path: NavPath) => void;
@@ -56,6 +57,13 @@ export const InsightsView: React.FC<InsightsViewProps> = ({
   const cycleVariation = insightsAnalytics?.cycleVariation ?? cycleInsight?.variationDays ?? null;
   const avgLutealDuration = insightsAnalytics?.avgLutealDuration ?? cycleInsight?.lutealSpan ?? 14;
   const recentLengths = insightsAnalytics?.recentCycleLengths ?? [];
+  const recommendationPhase =
+    insightsAnalytics?.currentPhase ??
+    (cycleInsight?.hasCycles ? cycleInsight.currentPhase : null);
+  const careRecommendation = getWellnessRecommendation(
+    recommendationPhase,
+    insightsAnalytics?.commonSymptoms ?? [],
+  );
 
   const { energyPath, energyAreaPath, stressPath, anxietyPath, hasMoodData } = useMemo(() => {
     const phases: CyclePhase[] = ['menstrual', 'follicular', 'ovulatory', 'luteal'];
@@ -443,7 +451,7 @@ export const InsightsView: React.FC<InsightsViewProps> = ({
                 <h4 className="font-headline-sm text-headline-sm text-on-surface">Cycle &amp; Wellbeing Synthesis</h4>
                 <p className="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">
                   {insightsAnalytics?.message ||
-                    'Chat with Lunara AI or log daily check-ins to build a personalized summary of your hormonal and emotional rhythms.'}
+                    'Log cycle and wellbeing check-ins to see patterns drawn from your history.'}
                 </p>
                 <button
                   type="button"
@@ -462,10 +470,13 @@ export const InsightsView: React.FC<InsightsViewProps> = ({
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-inverse-surface/60 via-transparent to-transparent" />
                 <div className="absolute bottom-2.5 left-3 right-3 text-inverse-on-surface font-label-sm text-label-sm">
-                  Phase Harmony: Herbal infusions paired with restorative rest
+                  <span className="block font-semibold">{careRecommendation.label}</span>
+                  <span>{careRecommendation.title}</span>
                 </div>
               </div>
-
+              <p className="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">
+                {careRecommendation.description}
+              </p>
             </div>
           </div>
         </div>
