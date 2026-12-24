@@ -22,7 +22,6 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
   const [typicalPeriodDays, setTypicalPeriodDays] = useState(userProfile.typicalPeriodDays);
   const [lutealSpan, setLutealSpan] = useState(userProfile.lutealSpan);
   const [notificationsEnabled, setNotificationsEnabled] = useState(userProfile.notificationsEnabled);
-  const [biometricsActive, setBiometricsActive] = useState(userProfile.biometricsActive);
   const [isSaving, setIsSaving] = useState(false);
   const [isPurging, setIsPurging] = useState(false);
   const [savedSuccess, setSavedSuccess] = useState(false);
@@ -36,7 +35,6 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
     setTypicalPeriodDays(userProfile.typicalPeriodDays);
     setLutealSpan(userProfile.lutealSpan);
     setNotificationsEnabled(userProfile.notificationsEnabled);
-    setBiometricsActive(userProfile.biometricsActive);
   }, [userProfile]);
 
   const handleSave = async (e: React.FormEvent) => {
@@ -51,7 +49,6 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
         typicalPeriodDays,
         lutealSpan,
         notificationsEnabled,
-        biometricsActive,
       });
       setSavedSuccess(true);
       setTimeout(() => setSavedSuccess(false), 2500);
@@ -89,7 +86,7 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
             Profile &amp; Security Settings
           </h1>
           <p className="font-body-lg text-body-lg text-on-surface-variant">
-            Manage your biological profile parameters, cryptographic hardware keys, and data sovereignty.
+            Manage your account, cycle preferences, and data.
           </p>
         </section>
 
@@ -173,49 +170,16 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
             </div>
           </div>
 
-          {/* Cryptographic Vault & Biometric Key */}
+          {/* Notification Preferences */}
           <div className="bg-surface-container-lowest p-space-lg md:p-space-xl rounded-xl shadow-sm flex flex-col gap-space-md">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-space-xs text-tertiary">
-                <span className="material-symbols-outlined text-[24px]">shield_lock</span>
-                <h3 className="font-headline-sm text-headline-sm text-on-surface">Device-Level Vault</h3>
-              </div>
-              <span className="font-label-sm text-label-sm px-2.5 py-1 rounded-full bg-tertiary-fixed text-on-tertiary-fixed font-semibold">
-                AES-GCM-256
-              </span>
-            </div>
-
+            <h3 className="font-headline-sm text-headline-sm text-on-surface">Notifications</h3>
             <div className="p-space-sm rounded-xl bg-surface-container-low flex items-center justify-between">
               <div className="flex flex-col gap-0.5">
                 <span className="font-label-md text-label-md text-on-surface font-semibold">
-                  Zero-Knowledge Biometric Key
+                  Notifications
                 </span>
                 <span className="font-body-sm text-body-sm text-on-surface-variant text-xs">
-                  Keys are stored exclusively in your device enclave. Lunara engineers cannot inspect raw logs.
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={() => setBiometricsActive(!biometricsActive)}
-                className={`w-12 h-6 rounded-full transition-colors relative cursor-pointer ${
-                  biometricsActive ? 'bg-primary' : 'bg-surface-container-highest'
-                }`}
-              >
-                <span
-                  className={`absolute top-1 w-4 h-4 rounded-full bg-on-primary transition-all ${
-                    biometricsActive ? 'left-7' : 'left-1'
-                  }`}
-                />
-              </button>
-            </div>
-
-            <div className="p-space-sm rounded-xl bg-surface-container-low flex items-center justify-between">
-              <div className="flex flex-col gap-0.5">
-                <span className="font-label-md text-label-md text-on-surface font-semibold">
-                  Gentle Morning Attunement Prompts
-                </span>
-                <span className="font-body-sm text-body-sm text-on-surface-variant text-xs">
-                  Subtle reminder at 8:30 AM to log somatic weather.
+                  Turn account notifications on or off.
                 </span>
               </div>
               <button
@@ -286,7 +250,7 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
               <h3 className="font-headline-sm text-headline-sm">Permanent Purge</h3>
             </div>
             <p className="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">
-              In accordance with the Lunara Sovereignty Compact, single-clicking confirm permanently destroys your encryption keys and wipes all cycle history, mood logs, and symptom records. This cannot be undone.
+              Confirming permanently deletes your cycle, mood, symptom, and chat records from your account. This cannot be undone.
             </p>
             <div className="flex items-center justify-end gap-2 pt-space-xs">
               <button
