@@ -69,8 +69,6 @@ export const MyCycleView: React.FC<MyCycleViewProps> = ({
     () => new Date(Date.UTC(today.getFullYear(), today.getMonth(), 1))
   );
   const [selectedDateKey, setSelectedDateKey] = useState<string>(() => toDateKey(new Date(Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()))));
-  const [exporting, setExporting] = useState(false);
-  const [exportSuccess, setExportSuccess] = useState(false);
 
   const hasCycles = Boolean(cycleInsight?.hasCycles);
   const currentDay = hasCycles ? cycleInsight!.currentDay : 1;
@@ -188,30 +186,6 @@ export const MyCycleView: React.FC<MyCycleViewProps> = ({
     if (predictedDayKeys.has(key)) return 'Predicted Period Window · Anticipated onset based on cycle history.';
     if (key === todayKey && hasCycles) return `Cycle Day ${currentDay} · ${phaseCopy.label}.`;
     return 'Standard cycle tracking day · Log symptoms or cues anytime.';
-  };
-
-  const handleExport = () => {
-    setExporting(true);
-    const headers = ['Month', 'Start Date', 'Flow Days', 'Cycle Length (Days)', 'Flow Intensity'];
-    const rows = cycles.map((c) => [
-      c.month,
-      c.periodStartIso ? c.periodStartIso.slice(0, 10) : c.startDate,
-      String(c.flowDays),
-      String(c.totalLength),
-      c.flowIntensity,
-    ]);
-    const csv = [headers, ...rows].map((r) => r.map((v) => `"${v.replace(/"/g, '""')}"`).join(',')).join('\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `lunara-cycle-history-${new Date().toISOString().slice(0, 10)}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
-
-    setExporting(false);
-    setExportSuccess(true);
-    setTimeout(() => setExportSuccess(false), 3000);
   };
 
   return (
@@ -763,32 +737,6 @@ export const MyCycleView: React.FC<MyCycleViewProps> = ({
                 </div>
               )}
 
-              <div className="pt-space-xs">
-                <button
-                  onClick={handleExport}
-                  disabled={exporting || cycles.length === 0}
-                  className="w-full py-space-sm px-space-md rounded-xl bg-surface-container-high text-on-surface font-label-lg text-label-lg hover:bg-surface-variant transition-all flex items-center justify-center gap-space-xs shadow-sm cursor-pointer active:scale-98 disabled:opacity-50"
-                  type="button"
-                >
-                  <span className={`material-symbols-outlined text-[18px] ${exporting ? 'animate-spin' : ''}`}>
-                    {exporting ? 'progress_activity' : 'file_download'}
-                  </span>
-                  <span>
-                    {exporting
-                      ? 'Generating CSV...'
-                      : exportSuccess
-                      ? 'Export Ready & Downloaded!'
-                      : 'Export Cycle History (CSV)'}
-                  </span>
-                </button>
-              </div>
-            </div>
-
-            <div className="px-space-sm py-space-xs rounded-xl bg-surface-container-low flex items-center gap-space-sm text-on-surface-variant">
-              <span className="material-symbols-outlined text-[20px] text-tertiary">shield_lock</span>
-              <p className="font-label-sm text-label-sm leading-tight">
-                Private cycle biometric logs stored securely in your account. Ready to share with your healthcare specialist.
-              </p>
             </div>
           </section>
         </div>

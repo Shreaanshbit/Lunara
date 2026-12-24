@@ -47,8 +47,6 @@ export const InsightsView: React.FC<InsightsViewProps> = ({
   cycles,
 }) => {
   const [timeframe, setTimeframe] = useState<'6m' | '3c' | '1y'>('6m');
-  const [downloading, setDownloading] = useState(false);
-  const [downloadSuccess, setDownloadSuccess] = useState(false);
 
   const cyclesAnalyzed = insightsAnalytics?.cyclesAnalyzed ?? cycles.length ?? 0;
   const totalCheckIns = insightsAnalytics?.totalCheckIns ?? 0;
@@ -91,36 +89,6 @@ export const InsightsView: React.FC<InsightsViewProps> = ({
       hasMoodData: anyMood,
     };
   }, [insightsAnalytics]);
-
-  const handleDownload = () => {
-    setDownloading(true);
-    const summaryReport = {
-      generatedAt: new Date().toISOString(),
-      timeframe,
-      cyclesAnalyzed,
-      totalCheckIns,
-      confidence,
-      avgCycleLength,
-      cycleVariation,
-      avgLutealDuration,
-      dominantSignal: dominant,
-      phaseAverages: insightsAnalytics?.phaseAverages || {},
-      phaseSymptoms: insightsAnalytics?.phaseSymptoms || {},
-      recentCycles: cycles,
-    };
-
-    const blob = new Blob([JSON.stringify(summaryReport, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `lunara-health-summary-${new Date().toISOString().slice(0, 10)}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-
-    setDownloading(false);
-    setDownloadSuccess(true);
-    setTimeout(() => setDownloadSuccess(false), 3000);
-  };
 
   const dominantPct = dominant ? dominant.percentage : 0;
   const strokeDashoffset = Math.round(263.89 * (1 - dominantPct / 100));
@@ -498,32 +466,6 @@ export const InsightsView: React.FC<InsightsViewProps> = ({
                 </div>
               </div>
 
-              <div className="bg-surface-container p-space-md rounded-xl flex flex-col gap-space-sm">
-                <div className="flex items-center gap-2 text-on-surface">
-                  <span className="material-symbols-outlined text-primary text-[20px]">clinical_notes</span>
-                  <span className="font-label-lg text-label-lg font-semibold">Provider Communication</span>
-                </div>
-                <p className="font-body-sm text-body-sm text-on-surface-variant">
-                  Download a structured summary of your logged cycles, symptoms, and regularity metrics.
-                </p>
-                <button
-                  onClick={handleDownload}
-                  disabled={downloading}
-                  className="mt-1 flex items-center justify-center gap-space-xs w-full py-2.5 px-space-md rounded-xl bg-surface-container-lowest text-on-surface font-label-md text-label-md shadow-sm hover:bg-surface-container-high transition-all active:scale-[0.98] cursor-pointer"
-                  type="button"
-                >
-                  <span className={`material-symbols-outlined text-[18px] text-primary ${downloading ? 'animate-spin' : ''}`}>
-                    {downloading ? 'progress_activity' : downloadSuccess ? 'check' : 'download'}
-                  </span>
-                  <span>
-                    {downloading
-                      ? 'Preparing Summary...'
-                      : downloadSuccess
-                      ? 'Health Summary Exported'
-                      : 'Download Health Summary'}
-                  </span>
-                </button>
-              </div>
             </div>
           </div>
         </div>
