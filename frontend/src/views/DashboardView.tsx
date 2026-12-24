@@ -499,27 +499,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             </article>
           </div>
         </div>
-
-        {/* Editorial Quote / Grounding Footer Note */}
-        <footer className="pt-space-lg pb-space-xl flex flex-col md:flex-row items-center justify-between text-on-surface-variant font-label-sm text-label-sm gap-space-sm border-t border-surface-container/60">
-          <div className="flex items-center gap-space-xs">
-            <span className="material-symbols-outlined text-primary text-[18px]">chevron_left</span>
-            <span>Your biometric data is encrypted on device.</span>
-          </div>
-          <div className="flex items-center gap-space-md">
-            <button onClick={() => onNavigate('landing')} className="hover:text-on-surface transition-colors cursor-pointer">
-              Privacy Sanctuary
-            </button>
-            <span>·</span>
-            <button onClick={() => onNavigate('profile-settings')} className="hover:text-on-surface transition-colors cursor-pointer">
-              Integrations
-            </button>
-            <span>·</span>
-            <button onClick={() => onNavigate('landing')} className="hover:text-on-surface transition-colors cursor-pointer">
-              Clinical Advisory Team
-            </button>
-          </div>
-        </footer>
       </div>
     </div>
   );

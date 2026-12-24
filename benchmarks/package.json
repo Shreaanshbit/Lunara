@@ -1,0 +1,10 @@
+{
+  "name": "lunara-local-benchmarks",
+  "private": true,
+  "scripts": {
+    "test:performance": "node run-performance.cjs"
+  },
+  "dependencies": {
+    "autocannon": "^8.0.0"
+  }
+}
