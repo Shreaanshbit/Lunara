@@ -248,7 +248,7 @@ export const LunaraAIView: React.FC<LunaraAIViewProps> = ({
         </header>
 
         {/* Context Indicators Sticky Ribbon */}
-        <section className="sticky top-16 z-20 -mx-gutter md:-mx-margin-desktop px-gutter md:px-margin-desktop py-space-xs bg-surface/90 backdrop-blur-md shadow-sm">
+        <section className="-mx-gutter md:-mx-margin-desktop px-gutter md:px-margin-desktop py-space-xs bg-surface/90 shadow-sm">
           <div className="flex items-center gap-space-xs overflow-x-auto pb-space-2xs pt-space-2xs no-scrollbar">
             {/* Cycle Day Rose Badge */}
             <button
@@ -290,15 +290,6 @@ export const LunaraAIView: React.FC<LunaraAIViewProps> = ({
               </span>
             </div>
 
-            <div className="h-4 w-px bg-outline-variant/30 shrink-0 mx-1 hidden sm:block" />
-
-            {/* Privacy & Disclaimer Badge */}
-            <div className="shrink-0 flex items-center gap-1.5 bg-surface-container-lowest/80 text-on-surface-variant px-space-sm py-1.5 rounded-full shadow-sm">
-              <span className="material-symbols-outlined text-[15px] text-tertiary">shield</span>
-              <span className="font-label-sm text-label-sm tracking-normal">
-                Private &amp; Encrypted · Informational only, not medical diagnosis
-              </span>
-            </div>
           </div>
         </section>
 
