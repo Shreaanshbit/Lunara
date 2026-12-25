@@ -67,13 +67,21 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
   const hour = new Date().getHours();
   const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
-  const activePhase = cycleInsight?.currentPhase || 'luteal';
-  const phaseInfo = PHASE_DETAILS[activePhase] || PHASE_DETAILS.luteal;
+  const activePhase = cycleInsight?.hasCycles ? cycleInsight.currentPhase : null;
+  const phaseInfo = PHASE_DETAILS[activePhase || 'luteal'] || PHASE_DETAILS.luteal;
   const currentDay = cycleInsight?.hasCycles ? cycleInsight.currentDay : 1;
   const cycleLength = cycleInsight?.cycleLength || userProfile.cycleLength || 28;
   const nextPeriodInDays = cycleInsight?.nextPeriodInDays;
-  const clampedDay = Math.min(currentDay, cycleLength);
-  const progressPercent = Math.min(100, Math.max(4, Math.round((clampedDay / cycleLength) * 100)));
+  const clampedDay = Math.max(1, Math.min(currentDay, cycleLength));
+  const progressPositionPercent = ((clampedDay - 0.5) / cycleLength) * 100;
+  const lutealDays = Math.max(1, cycleLength - 16);
+  const markerColor = activePhase === 'menstrual'
+    ? 'bg-primary'
+    : activePhase === 'follicular'
+    ? 'bg-tertiary'
+    : activePhase === 'ovulatory'
+    ? 'bg-outline'
+    : 'bg-secondary';
 
   const handleExport = () => {
     const payload = {
@@ -227,16 +235,25 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 </div>
 
                 {/* Segmented Progress Bar */}
-                <div className="relative w-full h-4 bg-surface-container rounded-full overflow-hidden flex p-0.5 gap-1">
-                  <div className="h-full bg-primary/80 rounded-full" style={{ width: '17.2%' }} />
-                  <div className="h-full bg-tertiary/70 rounded-full" style={{ width: '27.6%' }} />
-                  <div className="h-full bg-outline/60 rounded-full" style={{ width: '10.3%' }} />
-                  <div className="relative h-full bg-surface-container-highest rounded-full overflow-hidden" style={{ width: '44.8%' }}>
+                <div
+                  className="relative w-full h-4 bg-surface-container rounded-full flex p-0.5 gap-1"
+                  role={cycleInsight?.hasCycles ? 'progressbar' : undefined}
+                  aria-label={cycleInsight?.hasCycles ? 'Cycle day progress' : undefined}
+                  aria-valuemin={cycleInsight?.hasCycles ? 1 : undefined}
+                  aria-valuemax={cycleInsight?.hasCycles ? cycleLength : undefined}
+                  aria-valuenow={cycleInsight?.hasCycles ? clampedDay : undefined}
+                >
+                  <div className="h-full bg-primary/80 rounded-full" style={{ flex: '5 1 0%' }} />
+                  <div className="h-full bg-tertiary/70 rounded-full" style={{ flex: '8 1 0%' }} />
+                  <div className="h-full bg-outline/60 rounded-full" style={{ flex: '3 1 0%' }} />
+                  <div className="h-full bg-secondary/70 rounded-full" style={{ flex: `${lutealDays} 1 0%` }} />
+                  {cycleInsight?.hasCycles && (
                     <div
-                      className="h-full bg-secondary rounded-full transition-all duration-500"
-                      style={{ width: `${progressPercent}%` }}
+                      aria-hidden="true"
+                      className={`absolute top-1/2 z-10 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-surface-container-lowest shadow-sm transition-all duration-500 ${markerColor}`}
+                      style={{ left: `${progressPositionPercent}%` }}
                     />
-                  </div>
+                  )}
                 </div>
 
                 <div className="flex items-center justify-between font-label-sm text-label-sm text-on-surface-variant px-space-2xs">
