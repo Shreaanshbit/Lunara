@@ -27,6 +27,7 @@ import { SignUpView } from './views/SignUpView';
 import { LogMoodModal } from './components/modals/LogMoodModal';
 import { LogSymptomsModal } from './components/modals/LogSymptomsModal';
 import { PeriodStartedModal } from './components/modals/PeriodStartedModal';
+import { getCurrentCycleLogs } from './utils/cycleLogGrouping';
 import {
   clearAuthSession,
   fetchCurrentUser,
@@ -91,6 +92,13 @@ export default function App() {
   const [cycleInsight, setCycleInsight] = useState<CycleInsightSummary | null>(null);
   const [insightsAnalytics, setInsightsAnalytics] = useState<CycleInsightsAnalytics | null>(null);
   const [isSyncing, setIsSyncing] = useState(false);
+  const hasCycleHistory = cycles.length > 0;
+  const currentCycleMood = hasCycleHistory
+    ? getCurrentCycleLogs(cycles, moodLogs, (mood) => mood.createdAt)[0] ?? null
+    : currentMood;
+  const currentCycleSymptoms = hasCycleHistory
+    ? getCurrentCycleLogs(cycles, symptoms, (symptom) => symptom.createdAt)
+    : symptoms;
 
   // Modals state
   const [isLogMoodOpen, setIsLogMoodOpen] = useState(false);
@@ -409,8 +417,9 @@ export default function App() {
               onNavigate={navigate}
               onOpenLogMood={() => setIsLogMoodOpen(true)}
               onOpenLogSymptoms={openLogSymptoms}
-              currentMood={currentMood}
+              currentMood={currentCycleMood}
               symptoms={symptoms}
+              cycles={cycles}
               userProfile={userProfile}
               cycleInsight={cycleInsight}
               insightsAnalytics={insightsAnalytics}
@@ -440,8 +449,8 @@ export default function App() {
             <LunaraAIView
               onNavigate={navigate}
               onOpenLogSymptoms={openLogSymptoms}
-              currentMood={currentMood}
-              symptoms={symptoms}
+              currentMood={currentCycleMood}
+              symptoms={currentCycleSymptoms}
               userProfile={userProfile}
               cycleInsight={cycleInsight}
               insightsAnalytics={insightsAnalytics}
@@ -461,8 +470,9 @@ export default function App() {
           {currentPath === 'mood' && (
             <MoodView
               onNavigate={navigate}
-              currentMood={currentMood}
+              currentMood={currentCycleMood}
               moodLogs={moodLogs}
+              cycles={cycles}
               cycleInsight={cycleInsight}
               onSaveMood={handleSaveMood}
               onDeleteMood={handleDeleteMood}
@@ -474,6 +484,7 @@ export default function App() {
               onNavigate={navigate}
               onOpenLogSymptoms={openLogSymptoms}
               symptoms={symptoms}
+              cycles={cycles}
               onDeleteSymptom={handleDeleteSymptom}
             />
           )}
@@ -494,7 +505,7 @@ export default function App() {
       <LogMoodModal
         isOpen={isLogMoodOpen}
         onClose={() => setIsLogMoodOpen(false)}
-        currentMood={currentMood}
+        currentMood={currentCycleMood}
         onSave={handleSaveMood}
       />
 

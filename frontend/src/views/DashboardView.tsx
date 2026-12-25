@@ -2,11 +2,13 @@ import React from 'react';
 import {
   CycleInsightSummary,
   CycleInsightsAnalytics,
+  CycleRecord,
   MoodLog,
   NavPath,
   SymptomLog,
   UserProfile,
 } from '../types';
+import { getCurrentCycleLogs } from '../utils/cycleLogGrouping';
 
 interface DashboardViewProps {
   onNavigate: (path: NavPath) => void;
@@ -14,6 +16,7 @@ interface DashboardViewProps {
   onOpenLogSymptoms: () => void;
   currentMood: MoodLog | null;
   symptoms: SymptomLog[];
+  cycles: CycleRecord[];
   userProfile: UserProfile;
   cycleInsight: CycleInsightSummary | null;
   insightsAnalytics: CycleInsightsAnalytics | null;
@@ -59,6 +62,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   onOpenLogSymptoms,
   currentMood,
   symptoms,
+  cycles,
   userProfile,
   cycleInsight,
   insightsAnalytics,
@@ -72,6 +76,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const currentDay = cycleInsight?.hasCycles ? cycleInsight.currentDay : 1;
   const cycleLength = cycleInsight?.cycleLength || userProfile.cycleLength || 28;
   const nextPeriodInDays = cycleInsight?.nextPeriodInDays;
+  const currentCycleSymptoms = cycles.length > 0
+    ? getCurrentCycleLogs(cycles, symptoms, (symptom) => symptom.createdAt)
+    : symptoms;
   const clampedDay = Math.max(1, Math.min(currentDay, cycleLength));
   const progressPositionPercent = ((clampedDay - 0.5) / cycleLength) * 100;
   const lutealDays = Math.max(1, cycleLength - 16);
@@ -350,13 +357,15 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-space-xs">
                   <span className="material-symbols-outlined text-primary text-[22px]">health_metrics</span>
-                  <h3 className="font-headline-sm text-headline-sm text-on-surface">Recent Symptoms Logged</h3>
+                  <h3 className="font-headline-sm text-headline-sm text-on-surface">Symptoms</h3>
                 </div>
-                <span className="font-label-sm text-label-sm text-on-surface-variant">Past 48 Hours</span>
+                <span className="font-label-sm text-label-sm text-on-surface-variant">
+                  {cycles.length > 0 ? 'Current cycle' : 'Not assigned to a cycle'}
+                </span>
               </div>
 
               <div className="flex flex-wrap gap-space-xs">
-                {symptoms.map((s) => (
+                {currentCycleSymptoms.map((s) => (
                   <div
                     key={s.id}
                     className="flex items-center gap-space-xs bg-surface-container-low px-space-md py-space-xs rounded-xl hover:bg-surface-container transition-colors"
@@ -368,6 +377,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     </div>
                   </div>
                 ))}
+
+                {currentCycleSymptoms.length === 0 && (
+                  <p className="font-body-sm text-body-sm text-on-surface-variant">
+                    {cycles.length > 0
+                      ? 'No symptoms logged in this cycle yet.'
+                      : 'Log a cycle to group symptoms by cycle.'}
+                  </p>
+                )}
 
                 {/* Add new tag trigger */}
                 <button
@@ -382,8 +399,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
               <div className="flex items-center justify-between pt-space-xs text-on-surface-variant border-t border-surface-container/60">
                 <span className="font-body-sm text-body-sm text-on-surface-variant">
-                  {symptoms.length > 0
-                    ? `Last check-in: ${symptoms[0].timeLogged}`
+                  {currentCycleSymptoms.length > 0
+                    ? `Last check-in: ${currentCycleSymptoms[0].timeLogged}`
                     : 'No symptoms logged yet'}
                 </span>
                 <button

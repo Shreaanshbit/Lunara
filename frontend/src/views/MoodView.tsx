@@ -1,10 +1,12 @@
-import React, { useState, useEffect } from 'react';
-import { CycleInsightSummary, MoodLog, NavPath } from '../types';
+import React, { useState, useEffect, useMemo } from 'react';
+import { CycleInsightSummary, CycleRecord, MoodLog, NavPath } from '../types';
+import { groupLogsByCycle } from '../utils/cycleLogGrouping';
 
 interface MoodViewProps {
   onNavigate: (path: NavPath) => void;
   currentMood: MoodLog | null;
   moodLogs: MoodLog[];
+  cycles: CycleRecord[];
   cycleInsight: CycleInsightSummary | null;
   onSaveMood: (payload: {
     primaryMood: string;
@@ -22,6 +24,7 @@ export const MoodView: React.FC<MoodViewProps> = ({
   onNavigate,
   currentMood,
   moodLogs,
+  cycles,
   cycleInsight,
   onSaveMood,
   onDeleteMood,
@@ -34,6 +37,13 @@ export const MoodView: React.FC<MoodViewProps> = ({
   const [isSaving, setIsSaving] = useState(false);
   const [savedSuccess, setSavedSuccess] = useState(false);
   const [error, setError] = useState('');
+  const [selectedCycleId, setSelectedCycleId] = useState<string | null>(null);
+  const moodGroups = useMemo(
+    () => groupLogsByCycle(cycles, moodLogs, (log) => log.createdAt),
+    [cycles, moodLogs],
+  );
+  const selectedMoodGroup =
+    moodGroups.find((group) => group.id === selectedCycleId) || moodGroups[0];
 
   useEffect(() => {
     setNeuroEnergy((currentMood?.energy ?? 0) * 10);
@@ -281,37 +291,60 @@ export const MoodView: React.FC<MoodViewProps> = ({
             </div>
 
             {/* Recent Mood History */}
-            {moodLogs.length > 0 && (
+            {selectedMoodGroup && (
               <div className="bg-surface-container-lowest p-space-md rounded-xl shadow-sm flex flex-col gap-space-xs">
-                <span className="font-label-sm text-label-sm font-bold uppercase tracking-wider text-on-surface-variant">
-                  Recent mood check-ins
-                </span>
-                <div className="flex flex-col gap-2">
-                  {moodLogs.slice(0, 4).map((log) => (
-                    <div
-                      key={log.id}
-                      className="flex items-center justify-between p-2.5 rounded-lg bg-surface-container-low text-xs"
-                    >
-                      <div className="flex flex-col">
-                        <span className="font-semibold text-on-surface">{log.primaryMood}</span>
-                        <span className="text-on-surface-variant">{log.date}</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <span className="text-secondary font-medium">
-                          Energy {log.energy}/10 · Stress {log.stress}/10
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => void handleDelete(log.id)}
-                          title="Delete mood check-in"
-                          className="p-1 rounded-full text-on-surface-variant hover:text-error hover:bg-surface-container-highest transition-colors cursor-pointer"
-                        >
-                          <span className="material-symbols-outlined text-[16px]">delete</span>
-                        </button>
-                      </div>
-                    </div>
-                  ))}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-space-xs">
+                  <div className="flex flex-col gap-1">
+                    <span className="font-label-sm text-label-sm font-bold uppercase tracking-wider text-on-surface-variant">
+                      Mood check-ins
+                    </span>
+                    <span className="font-body-sm text-body-sm text-on-surface-variant">
+                      {selectedMoodGroup.label} · {selectedMoodGroup.logs.length} check-ins
+                    </span>
+                  </div>
+                  <select
+                    aria-label="Choose cycle for mood check-ins"
+                    className="max-w-full sm:max-w-[260px] px-space-sm py-2 rounded-lg bg-surface-container-low text-on-surface font-body-sm text-body-sm"
+                    value={selectedMoodGroup.id}
+                    onChange={(event) => setSelectedCycleId(event.target.value)}
+                  >
+                    {moodGroups.map((group) => (
+                      <option key={group.id} value={group.id}>{group.label}</option>
+                    ))}
+                  </select>
                 </div>
+                {selectedMoodGroup.logs.length > 0 ? (
+                  <div className="flex flex-col gap-2">
+                    {selectedMoodGroup.logs.slice(0, 8).map((log) => (
+                      <div
+                        key={log.id}
+                        className="flex items-center justify-between p-2.5 rounded-lg bg-surface-container-low text-xs"
+                      >
+                        <div className="flex flex-col">
+                          <span className="font-semibold text-on-surface">{log.primaryMood}</span>
+                          <span className="text-on-surface-variant">{log.date}</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <span className="text-secondary font-medium">
+                            Energy {log.energy}/10 · Stress {log.stress}/10
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => void handleDelete(log.id)}
+                            title="Delete mood check-in"
+                            className="p-1 rounded-full text-on-surface-variant hover:text-error hover:bg-surface-container-highest transition-colors cursor-pointer"
+                          >
+                            <span className="material-symbols-outlined text-[16px]">delete</span>
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="font-body-sm text-body-sm text-on-surface-variant bg-surface-container-low rounded-lg p-space-sm">
+                    No mood check-ins in this cycle yet.
+                  </p>
+                )}
               </div>
             )}
 

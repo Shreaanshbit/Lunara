@@ -1,10 +1,13 @@
 import React from 'react';
-import { NavPath, SymptomLog } from '../types';
+import { useMemo, useState } from 'react';
+import { CycleRecord, NavPath, SymptomLog } from '../types';
+import { groupLogsByCycle } from '../utils/cycleLogGrouping';
 
 interface SymptomsViewProps {
   onNavigate: (path: NavPath) => void;
   onOpenLogSymptoms: (category?: SymptomLog['category']) => void;
   symptoms: SymptomLog[];
+  cycles: CycleRecord[];
   onDeleteSymptom?: (id: string) => Promise<void> | void;
 }
 
@@ -12,8 +15,17 @@ export const SymptomsView: React.FC<SymptomsViewProps> = ({
   onNavigate,
   onOpenLogSymptoms,
   symptoms,
+  cycles,
   onDeleteSymptom,
 }) => {
+  const [selectedCycleId, setSelectedCycleId] = useState<string | null>(null);
+  const symptomGroups = useMemo(
+    () => groupLogsByCycle(cycles, symptoms, (symptom) => symptom.createdAt),
+    [cycles, symptoms],
+  );
+  const selectedSymptomGroup =
+    symptomGroups.find((group) => group.id === selectedCycleId) || symptomGroups[0];
+
   const categories: {
     id: SymptomLog['category'];
     title: string;
@@ -100,20 +112,38 @@ export const SymptomsView: React.FC<SymptomsViewProps> = ({
           ))}
         </div>
 
-        {/* Current & Historical Logged Symptoms */}
+        {/* Cycle-grouped Logged Symptoms */}
         <div className="bg-surface-container-lowest p-space-lg rounded-xl shadow-sm flex flex-col gap-space-md">
-          <div className="flex items-center justify-between border-b border-surface-container pb-space-xs">
-            <h3 className="font-headline-md text-headline-md text-on-surface">Recorded Telemetry</h3>
-            <span className="font-label-sm text-label-sm text-on-surface-variant">
-              {symptoms.length} symptoms active in current window
-            </span>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-space-sm border-b border-surface-container pb-space-xs">
+            <div>
+              <h3 className="font-headline-md text-headline-md text-on-surface">Symptom log</h3>
+              {selectedSymptomGroup && (
+                <span className="font-label-sm text-label-sm text-on-surface-variant">
+                  {selectedSymptomGroup.label} · {selectedSymptomGroup.logs.length} symptoms
+                </span>
+              )}
+            </div>
+            {selectedSymptomGroup && (
+              <select
+                aria-label="Choose cycle for symptoms"
+                className="max-w-full sm:max-w-[280px] px-space-sm py-2 rounded-lg bg-surface-container-low text-on-surface font-body-sm text-body-sm"
+                value={selectedSymptomGroup.id}
+                onChange={(event) => setSelectedCycleId(event.target.value)}
+              >
+                {symptomGroups.map((group) => (
+                  <option key={group.id} value={group.id}>{group.label}</option>
+                ))}
+              </select>
+            )}
           </div>
 
-          {symptoms.length === 0 ? (
+          {!selectedSymptomGroup || selectedSymptomGroup.logs.length === 0 ? (
             <div className="p-space-lg rounded-xl bg-surface-container-low text-center flex flex-col items-center gap-space-sm">
               <span className="material-symbols-outlined text-[32px] text-outline">vital_signs</span>
               <p className="font-body-md text-body-md text-on-surface-variant">
-                No symptoms logged yet. Record bodily cues or chat with Lunara AI to track patterns.
+                {selectedSymptomGroup?.id === 'unassigned'
+                  ? 'No symptoms logged yet. Record bodily cues or chat with Lunara AI to track patterns.'
+                  : 'No symptoms were logged during this cycle.'}
               </p>
               <button
                 onClick={() => onOpenLogSymptoms()}
@@ -125,7 +155,7 @@ export const SymptomsView: React.FC<SymptomsViewProps> = ({
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-space-md">
-              {symptoms.map((s) => (
+              {selectedSymptomGroup.logs.map((s) => (
                 <div
                   key={s.id}
                   className="bg-surface-container-low p-space-md rounded-xl flex flex-col justify-between gap-space-sm hover:shadow-xs transition-shadow"
